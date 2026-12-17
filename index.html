@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#070f26">
+<meta name="description" content="星空を走る夜汽車で漢字の読みを答えよう。全5駅・15問のタイムアタックと時間無制限の練習モード。">
+<title>漢字夜行 ｜ 漢字読みクイズ</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='13' fill='%23b3322c'/%3E%3Ctext x='7' y='50' font-size='50' fill='white' font-family='serif'%3E夜%3C/text%3E%3C/svg%3E">
+<style>
+:root{color-scheme:dark;--gold:#ffda8a;--ivory:#fff3d8;--ink:#0a1630;--red:#d84129;--serif:"Yu Mincho","YuMincho","Hiragino Mincho ProN","Noto Serif CJK JP","Noto Serif JP","MS PMincho",serif;--height:100dvh}
+*{box-sizing:border-box}
+body{margin:0;background:#060d20;color:var(--ivory);font-family:"Yu Gothic Medium","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;touch-action:manipulation;padding:0;transition:background .16s,filter .16s,transform .16s}
+button:focus-visible,input:focus-visible{outline:3px solid #9eeafa;outline-offset:4px}
+button:active{transform:translateY(2px)}
+button:hover{filter:brightness(1.16)}
+svg{width:1.25em;height:1.25em;vertical-align:middle;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8}
+[hidden]{display:none!important}
+#app{position:relative;isolation:isolate;container-type:size;width:100%;height:var(--height);min-height:320px;overflow:hidden;background:#0b1a3a}
+#land{position:absolute;inset:0;z-index:-2;width:100%;height:100%}
+header,.row,.tool,.brand,.actions,.primary,.plain,.ticket,.route,.points{display:flex;align-items:center}
+header{position:absolute;top:0;width:100%;justify-content:space-between;padding:max(18px,env(safe-area-inset-top)) 3.3vw 0;z-index:2}
+.brand{gap:10px;font:900 19px var(--serif);letter-spacing:.14em;text-shadow:0 1px 6px #040d27}
+.brand svg{width:37px;height:37px;color:var(--gold);stroke-width:1.4}
+.actions{gap:12px}
+.tool{height:42px;min-width:42px;justify-content:center;gap:7px;color:#fff4d7;border:1px solid #eac89069;border-radius:30px;font-weight:600;font-size:14px;background:#06112b96;padding:0 15px}
+.tool.icon{padding:0}
+.tool:hover,.plain:hover{background:#e7cf9821}
+#home{text-align:center}
+.hero{position:absolute;top:29%;transform:translateY(-50%);width:100%;text-shadow:0 2px 12px #05132d}
+.kicker{display:flex;align-items:center;justify-content:center;gap:16px;font:bold clamp(14px,2.35vh,23px) var(--serif);color:var(--gold);letter-spacing:.28em;padding-left:.28em}
+.kicker::before,.kicker::after{content:"";width:clamp(45px,7vw,120px);height:1px;background:linear-gradient(90deg,transparent,#f7d785);box-shadow:0 3px 9px #ffd27760}
+.kicker::after{transform:rotate(180deg)}
+h1{display:inline-block;font:900 min(16.6vw,16.7vh,178px)/1.22 var(--serif);margin:.09em 0 .08em;letter-spacing:.065em;position:relative;color:#fff1cf;text-shadow:0 .024em #c58a45,0 .046em #522f31,0 .08em .09em #02102c,0 0 .3em #02132e;transform:skew(-5deg);-webkit-text-stroke:.012em}
+.seal{position:absolute;left:100%;bottom:10%;writing-mode:vertical-rl;letter-spacing:.07em;padding:.22em .08em .15em;background:#bd3628;color:#fff3da;font:bold .192em/1.2 var(--serif);transform:skew(5deg) rotate(9deg);border:2px solid #c63624;outline:1px solid #ffe7b6;outline-offset:-4px;text-shadow:none;border-radius:4px;-webkit-text-stroke:0;box-shadow:0 3px 10px #1e091c66}
+.tagline{font:700 clamp(16px,2.55vh,27px) var(--serif);letter-spacing:.15em;margin:.3em 0 0;text-shadow:0 1px 3px #03122f,0 1px 10px #03122f}
+.depart{position:absolute;inset:66% 0 0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:clamp(8px,1.9vh,24px);padding-bottom:env(safe-area-inset-bottom)}
+.record{display:flex;gap:10px;align-items:center;font-size:14px;font-weight:bold;color:var(--gold);letter-spacing:.1em;text-shadow:0 2px 4px #000}
+.record b{font:700 23px Georgia,serif;letter-spacing:.04em;color:var(--ivory)}
+.ticket,.primary{justify-content:center;background:linear-gradient(172deg,#ec5a36,#ca3221 70%);color:#fff7de;box-shadow:0 4px #791c19,0 9px 30px #05050b80,inset 0 1px #ffb078;border-radius:9px;font-weight:800;position:relative}
+.ticket{width:min(82vw,380px);height:clamp(62px,9.2vh,88px);font:900 clamp(24px,3.5vh,34px) var(--serif);letter-spacing:.17em;border:1px solid #f5ac62;text-shadow:0 2px #74231f}
+.ticket:before{content:"";position:absolute;inset:5px;border:1px solid #ffcd82b5;border-radius:5px}
+.ticket svg:first-child{position:absolute;left:9%;width:1.06em}
+.ticket svg:last-child{position:absolute;right:9%;width:.86em}
+.plain{min-height:44px;gap:9px;justify-content:center;padding:5px 18px;border-radius:7px;font-size:16px;font-weight:600;letter-spacing:.07em}
+.plain svg{color:var(--gold)}
+#play{position:absolute;inset:max(74px,calc(env(safe-area-inset-top) + 52px)) 0 0;text-align:center}
+.dashboard,.controls{width:min(92vw,650px);margin:auto;text-shadow:0 1px 4px #020d25}
+.dashboard{height:calc(var(--height) * .46 - 68px);min-height:188px;max-height:530px;display:flex;flex-direction:column;justify-content:center;gap:clamp(6px,1.3vh,20px)}
+.row{justify-content:space-between;gap:8px}
+.points{gap:7px;font-size:13px;letter-spacing:.08em;font-weight:bold}
+#score{font:bold 24px Georgia;letter-spacing:.03em;color:var(--gold)}
+#life{color:#ff7259;font-size:22px;letter-spacing:.13em;text-shadow:0 2px 5px #381317}
+#life i{color:#767e93;font-style:normal}
+.route{gap:9px;font-size:14px;font-weight:bold;color:var(--gold);letter-spacing:.05em}
+.track{display:flex;gap:4px}
+.track i{width:9px;height:9px;border:1px solid #fadd9e99;transform:rotate(45deg);border-radius:2px;margin:0 2px}
+.track .passed{background:#ffdb91}
+.track .current{background:#ff6941;box-shadow:0 0 8px #ff7042;border-color:#ffd288}
+.board{position:relative;background:linear-gradient(106deg,#ffefca,#fffae8 46%,#f7e5bd);color:#14213b;border-radius:9px;border:4px solid #152039;box-shadow:0 0 0 1px #f3cb7d,inset 0 0 0 2px #cb9a56,0 7px 28px #020b2396;display:grid;grid-template-rows:auto 1fr auto;flex:1;min-height:0;padding:12px 19px 14px;text-shadow:none}
+.board .row{font-size:14px;font-weight:700;letter-spacing:.06em}
+#category{color:#9f3024}
+#word{align-self:center;font:900 min(12.6vh,16.8vw,136px)/1.15 var(--serif);letter-spacing:.08em;padding-left:.08em;white-space:nowrap;text-shadow:0 2px #dbbb79}
+#word.long{font-size:min(11vh,13.8vw,116px)}
+.clock{display:flex;align-items:center;gap:12px;font-weight:bold;font-size:17px;font-variant-numeric:tabular-nums;line-height:1}
+.bar{flex:1;background:#cdbf9e88;height:9px;border-radius:7px;overflow:hidden}
+#fill{background:#107675;height:100%;transform-origin:left;border-radius:7px}
+.danger #fill{background:#cf3422}
+.danger #time{color:#bd2b1f}
+#time{min-width:3.2em;text-align:right}
+#status{display:flex;align-items:center;justify-content:center;min-height:35px;font-weight:700;font-size:clamp(15px,2.45vh,23px);letter-spacing:.055em;color:#fff2c7;text-shadow:0 1px 4px #000,0 1px 12px #001331}
+#status span{background:#0b142ebf;border-radius:24px;padding:5px 18px}
+.controls{position:absolute;top:calc(var(--height)*.64);left:0;right:0}
+form{display:flex;gap:10px;height:clamp(54px,8vh,72px)}
+input{width:0;flex:1;min-width:0;border-radius:9px;border:2px solid #ecc983;background:#07142be8;box-shadow:inset 0 2px 9px #030711;text-align:center;font-size:clamp(20px,3.6vh,30px);font-weight:bold;caret-color:var(--gold)}
+input::placeholder{color:#bfc7d4;font-size:clamp(14px,2.3vh,20px);font-weight:500}
+input:focus{outline:none;box-shadow:0 0 0 3px #ffd27742}
+.primary{min-width:25%;font-size:clamp(18px,2.8vh,24px);gap:10px;letter-spacing:.08em;padding:0 14px}
+.controls .row{margin-top:12px}
+#hint{font-size:13px;color:#e1dfd9;text-shadow:0 2px 5px #08091a}
+#skip{font-size:14px;padding:6px 11px;color:#ffdd9d;border:1px solid #e3c48a66}
+dialog{background:linear-gradient(155deg,#18294a,#0a152d 80%);color:var(--ivory);padding:clamp(18px,4vw,32px);border-radius:14px;border:1px solid #deb766;width:min(92vw,480px);max-height:90dvh;box-shadow:0 16px 80px #0008;overscroll-behavior:contain}
+dialog::backdrop{background:#030919bc;backdrop-filter:blur(5px)}
+dialog h2{font:900 28px var(--serif);color:var(--gold);letter-spacing:.09em;text-align:center;margin:0 0 14px}
+dialog p{line-height:1.8;margin:12px 0;font-size:15px}
+dialog strong{color:var(--gold)}
+dialog .primary{height:54px;width:100%;font-size:19px;margin:20px auto 6px}
+dialog .plain{margin:6px auto 0}
+#results{text-align:center}
+#tally{font-size:15px}
+#tally b{font:700 38px Georgia;color:var(--gold)}
+#review{display:grid;gap:0;margin-top:14px;max-height:32vh;overflow:auto;border-block:1px solid #d9b66a55}
+#review div{display:grid;align-items:center;grid-template-columns:28px 1fr 1.2fr;border-bottom:1px solid #ffffff18;gap:4px;padding:8px 0;text-align:left}
+#review b{font:900 18px var(--serif)}
+#review span{color:#8de7ce}
+#review .miss{color:#ff9879}
+.shake{animation:shake .26s ease-out}
+.arrive{animation:arrive .32s ease-out}
+.success{animation:success .68s ease-out}
+@keyframes shake{25%,75%{transform:translateX(-6px)}50%{transform:translateX(6px)}}
+@keyframes arrive{from{opacity:.05;transform:translateY(-10px) scale(.88)}}
+@keyframes success{35%{box-shadow:0 0 44px #ffde8d,inset 0 0 30px #ffe69c;transform:scale(1.035)}}
+@media(max-width:650px){
+ header{padding: max(14px,env(safe-area-inset-top)) 4vw 0}
+ .brand{font-size:15px;gap:6px}.brand svg{width:30px;height:30px}
+ .actions{gap:7px}.tool{height:38px;min-width:38px;font-size:13px;gap:5px;padding:0 10px}
+ .hero{top:31%}.tagline{font-size:clamp(14px,4vw,19px);letter-spacing:.09em;margin-top:12px}
+ h1{margin-top:.21em}.kicker{font-size:15px}.seal{font-size:.23em}
+ .dashboard{gap:10px;height:calc(var(--height)*.46 - 60px)}
+ .board{padding:12px}.track{display:none}.route{font-size:13px}
+ #life{font-size:17px;letter-spacing:.05em}#score{font-size:20px}
+ .board .row{font-size:13px}.primary{gap:4px;padding:0 12px;font-size:18px}
+ #hint{font-size:12px}#skip{font-size:13px}
+ .controls{top:calc(var(--height)*.66)}
+}
+@media(min-aspect-ratio:3/4) and (max-aspect-ratio:3/2){h1{font-size:min(12.45vw,16vh)}}
+@container(max-height:660px){
+ header{padding-top:9px}.tool{height:35px;min-width:35px}
+ .hero{top:29%}.tagline{margin-top:2px}
+ #play{inset:52px 0 0}.dashboard{gap:5px;min-height:0;height:calc(var(--height)*.49 - 52px)}
+ .board{padding:7px 14px}#status{font-size:14px;min-height:26px}#status span{padding:3px 10px}
+ .controls{top:calc(var(--height)*.6)}.controls .row{margin-top:8px}
+ .depart{gap:6px}.ticket{height:56px}.record b{font-size:19px}
+}
+@container(max-height:549px){
+ .brand{font-size:14px}.brand svg{width:26px;height:26px}
+ .hero{top:28%}h1{font-size:14vh;margin:0}.tagline{font-size:13px}
+ .kicker{font-size:12px}.depart{inset:67% 0 0;gap:1px}.record{display:none}.ticket{height:46px;width:255px;font-size:20px}
+ .plain{min-height:34px;font-size:14px}
+ #play{inset:48px 0 0}.dashboard{height:calc(54cqh - 48px);gap:4px}
+ .board{padding:5px 10px}.board .row,.route,.points{font-size:12px}#score,#life{font-size:16px}
+ #word,#word.long{font-size:min(11.5cqh,13vw)}.clock{font-size:12px}.bar{height:5px}
+ #status{min-height:22px;font-size:13px}
+ .controls{top:auto;bottom:6px}form{height:44px}.controls .row{margin-top:4px}
+ #hint{font-size:11px}#skip{min-height:32px;font-size:12px}
+}
+@container(max-height:390px){
+ .hero{top:32%}.kicker{display:none}.tagline{font-size:12px}
+ .dashboard{height:calc(57cqh - 48px)}#word,#word.long{font-size:10cqh}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg style="position:absolute;width:0;height:0" aria-hidden="true">
+ <symbol id="rail" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16.5"/><path d="M8 29 14 23M28 29 22 23M11 27H25M9 22h18V12q0-5-9-5t-9 5zM9 11h18M9 17h18m-9-6v6"/><path d="M12 19.6h2m8 0h2" stroke-width="2.2"/></symbol>
+ <symbol id="loud" viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3zM16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+ <symbol id="mute" viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3zM17 10l5 5m0-5-5 5"/></symbol>
+ <symbol id="ask" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.5 2.6q-1.5.9-1.5 2.2m0 3h.01"/></symbol>
+ <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7" stroke-width="2.4"/></symbol>
+ <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></symbol>
+ <symbol id="cup" viewBox="0 0 24 24"><path d="M6 3h12q0 12-6 12T6 3zM6 5H2q0 7 6 7m10-7h4q0 7-6 7m-4 3v5m-5 1h10"/></symbol>
+ <symbol id="pass" viewBox="0 0 24 24"><path d="M4 5h16a1 1 0 0 1 1 1v3a3 3 0 0 0 0 6v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3a3 3 0 0 0 0-6V6a1 1 0 0 1 1-1zM15 6v2m0 3v2m0 3v2"/></symbol>
+</svg>
+<main id="app">
+ <canvas id="land" aria-hidden="true"></canvas>
+ <header>
+  <div class="brand"><svg><use href="#rail"/></svg>星渡鉄道</div>
+  <div class="actions">
+   <button class="tool icon" id="audio" aria-label="音声" aria-pressed="true"><svg><use id="speaker" href="#loud"/></svg></button>
+   <button class="tool" id="help"><svg><use href="#ask"/></svg>遊び方</button>
+   <button class="tool" id="pause" hidden>Ⅱ　休憩</button>
+  </div>
+ </header>
+ <section id="home">
+  <div class="hero">
+   <div class="kicker">漢字読みクイズ</div>
+   <h1>漢字夜行<span class="seal">特急</span></h1>
+   <p class="tagline">全五駅、十五問。夜明けの終点へ。</p>
+  </div>
+  <div class="depart">
+   <div class="record"><svg><use href="#cup"/></svg>最高記録 <b id="best">0</b>点</div>
+   <button class="ticket" id="start"><svg><use href="#pass"/></svg>出発する<svg><use href="#arrow"/></svg></button>
+   <button class="plain" id="practice"><svg><use href="#book"/></svg>練習モード</button>
+  </div>
+ </section>
+ <section id="play" hidden>
+  <div class="dashboard">
+   <div class="row">
+    <div class="route"><span id="station"></span><div class="track" id="track" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div>
+    <div class="points"><b id="score">0</b>点</div>
+    <div id="life"></div>
+   </div>
+   <div class="board" id="board">
+    <div class="row"><span id="category"></span><span id="count"></span></div>
+    <div id="word" aria-live="polite"></div>
+    <div class="clock" id="clock"><div class="bar"><div id="fill"></div></div><span id="time"></span></div>
+   </div>
+   <div id="status" role="status"></div>
+  </div>
+  <div class="controls">
+   <form id="form">
+    <input id="answer" type="text" maxlength="44" placeholder="読みを入力" aria-label="漢字の読み" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+    <button type="submit" class="primary">決定<svg><use href="#arrow"/></svg></button>
+   </form>
+   <div class="row"><span id="hint">かな・カタカナ・ローマ字 OK</span><button class="plain" id="skip"></button></div>
+  </div>
+ </section>
+</main>
+<dialog id="guide">
+ <h2>遊び方</h2>
+ <p>夜汽車で全5駅をめぐります。各駅3問、後ろの駅ほど難しくなります。</p>
+ <p><strong>漢字の読みを入力して「決定」または Enter。</strong><br>例：夜空 → よぞら・ヨゾラ・yozora<br>送り仮名も含めて入力してください。</p>
+ <p>1問<strong>15秒</strong>。間違えると3秒減りますが、時間内なら何度でも挑戦できます。時間切れかパスで♥を1つ消費。3つなくなると運行終了です。</p>
+ <p>速さと連続正解で得点アップ。<strong>練習モード</strong>は時間もライフも無制限で、最高記録には含まれません。</p>
+ <button class="primary" id="closeGuide">わかった</button>
+</dialog>
+<dialog id="break">
+ <h2>途中停車中</h2>
+ <button class="primary" id="resume">運転を再開</button>
+ <button class="plain" id="quit">今回の挑戦をやめる</button>
+</dialog>
+<dialog id="results">
+ <h2 id="resultTitle"></h2>
+ <div id="tally"></div>
+ <div id="review"></div>
+ <button class="primary" id="again">もう一度挑戦</button>
+ <button class="plain" id="retry">間違えた問題を練習</button>
+ <button class="plain" id="back">タイトルに戻る</button>
+</dialog>
+<script src="landscape.js"></script>
+<script src="questions.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
