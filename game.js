@@ -3,7 +3,7 @@
 const byId = id => document.getElementById(id);
 const input = byId("answer");
 const stations = ["星見原","月ノ森","天ノ川","雲ノ峰","暁ヶ丘"];
-const duration = 15000;
+const duration = 25000;
 const normalize = text => text.normalize("NFKC").trim().toLowerCase()
   .replace(/[ァ-ヶ]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 96));
 
@@ -20,7 +20,10 @@ for (const [prefix, row] of Object.entries({
 Object.assign(kana, {
   "し":["shi","si"],"ち":["chi","ti"],"つ":["tsu","tu"],"ふ":["fu","hu"],
   "じ":["ji","zi"],"ぢ":["di","ji"],"づ":["du","zu"],"ん":["n","nn","n'"],
-  "ー":["-"],"っ":["xtu","ltu","xtsu","ltsu"],"ゃ":["xya","lya"],"ゅ":["xyu","lyu"],"ょ":["xyo","lyo"]
+  "ー":["-"],"っ":["xtu","ltu","xtsu","ltsu"],"ゃ":["xya","lya"],"ゅ":["xyu","lyu"],"ょ":["xyo","lyo"],
+  "ぁ":["xa","la"],"ぃ":["xi","li"],"ぅ":["xu","lu"],"ぇ":["xe","le"],"ぉ":["xo","lo"],
+  "ふぁ":["fa"],"ふぃ":["fi"],"ふぇ":["fe"],"ふぉ":["fo"],"うぃ":["wi"],"うぇ":["we"],
+  "てぃ":["thi"],"でぃ":["dhi"],"しぇ":["she","sye"],"じぇ":["je","zye"],"ちぇ":["che","tye"]
 });
 for(const ch of "きぎしじちぢにひびぴみり"){
   const prefixes = ({"し":["sh","sy"],"じ":["j","jy","zy"],"ち":["ch","ty","cy"],"ぢ":["dy","j"]})[ch] || [kana[ch][0][0]+"y"];
@@ -97,7 +100,7 @@ const sound = (() => {
 })();
 
 let best=0;
-try { best=Number(localStorage.getItem("yako.best"))||0 }
+try { best=Number(localStorage.getItem("yako.best.v2"))||0 }
 catch(error){console.warn("記録を読み込めませんでした",error)}
 byId("best").textContent=best.toLocaleString("ja-JP");
 
@@ -163,7 +166,8 @@ function showQuestion(){
   byId("count").textContent=`第 ${index+1} / ${deck.length} 問`;
   const word=byId("word");
   word.textContent=q.word;
-  word.className=q.word.length>=5?"long":"";
+  word.style.setProperty("--n",Math.max(3,[...q.word].length));
+  word.className="";
   void word.offsetWidth;
   word.classList.add("arrive");
   byId("board").classList.remove("success");
@@ -205,7 +209,8 @@ function resolve(ok,reason="",reading=current().readings[0]){
   historyLog.push({q,ok,missedAttempt,reading});
   if(ok){
     combo++;
-    const earned=100+(training?0:Math.ceil(Math.max(0,deadline-performance.now())/100))+Math.min(combo-1,10)*20;
+    const timeBonus=training?0:Math.round(Math.max(0,deadline-performance.now())/duration*150);
+    const earned=100+q.level*20+timeBonus+Math.min(combo-1,10)*20;
     score+=earned;
     message(`○  ${reading}　+${earned}点`);
     sound.play([659,988,1319],.075,.34);
@@ -265,7 +270,7 @@ function finish(){
   if(record){
     best=score;
     byId("best").textContent=best.toLocaleString("ja-JP");
-    try { localStorage.setItem("yako.best",String(best)) }
+    try { localStorage.setItem("yako.best.v2",String(best)) }
     catch(error){saved=false;console.warn("記録を保存できませんでした",error)}
   }
   if(cleared)landscape.station(6);
