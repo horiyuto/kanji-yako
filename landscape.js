@@ -6,7 +6,7 @@ const landscape = (() => {
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const tau = Math.PI * 2;
   let ctx, w, h, scale, rail, dpr, seed, stars, stage = 0;
-  let elapsed = 0, previous = 0, speed = 1, burst = 0, stopped = false, frameId;
+  let elapsed = 0, previous = 0, speed = 1, tension = 0, burst = 0, stopped = false, frameId;
   const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   function rect(x,y,a,b,c) {
     ctx.fillStyle=c; ctx.fillRect(x,y,a,b);
@@ -64,10 +64,12 @@ const landscape = (() => {
     ctx=sky.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);
     seed=8521;stars=[];
     const horizon=["#509cb8","#509cb8","#5589b3","#917ea8","#cd7e8c","#ffa969","#ffda92"][stage];
+    const upperSky=["#0e2050","#0e2050","#152253","#282354","#39274e","#5d3356","#824654"][stage];
+    const lowerSky=["#184982","#184982","#253d73","#493760","#684060","#975365","#bd6a65"][stage];
     const lake=h*.551, compact=w<h*.75, square=!compact && w<=h*1.5;
     const mx=w*(compact ? .825 : square ? .891 : .827);
     const my=h*(compact ? .175 : .231),mr=Math.min(w*(square ? .063 : .091),h*.094);
-    rect(0,0,w,h,shade(0,lake,"#030a20","#0e2050","#184982",horizon));
+    rect(0,0,w,h,shade(0,lake,"#030a20",upperSky,lowerSky,horizon));
     glow(mx,my,mr*4.8,"#ffed9866");
     for(let i=0;i<w*h/710;i++){
       const x=rand()*w,y=rand()*lake,r=.18+rand()**3*1.3;
@@ -113,7 +115,7 @@ const landscape = (() => {
       }
     }
     temple(w*(compact?.095:.135),h*.506,Math.min(h*.00117,w*.00135));
-    rect(0,lake,w,h-lake,shade(lake,h*.8,"#35719b","#102549","#07132b"));
+    rect(0,lake,w,h-lake,shade(lake,h*.8,stage<3?"#35719b":lowerSky,"#102549","#07132b"));
     for(let i=0;i<520;i++){
       const x=rand()*w,y=lake+rand()*.22*h;
       rect(x,y,rand()*.043*w,.4+rand()*1.25,Math.abs(mx-x)<mr*1.2?"#ffde9888":"#8ed3f555");
@@ -202,7 +204,7 @@ const landscape = (() => {
   function frame(now){
     const dt=Math.min((now-previous)/1000,.08);previous=now;
     if(!stopped&&!motion.matches){
-      speed+=(1-speed)*dt*2;elapsed+=dt*speed;burst=Math.max(0,burst-dt);
+      speed+=(1+1.6*tension-speed)*dt*2;elapsed+=dt*speed;burst=Math.max(0,burst-dt);
     }
     const t=elapsed,front=w*(w<h?.81:.71)+Math.sin(t*.65)*scale*9;
     ctx.setTransform(dpr,0,0,dpr,0,0);ctx.drawImage(sky,0,0,w,h);
@@ -225,10 +227,11 @@ const landscape = (() => {
       ellipse(x,y,scale*(7+42*f),scale*(6+20*f+5*Math.sin(i)),"#c6d7ea");
     }
     ctx.globalAlpha=1;train(front,t*260);
+    const heat=motion.matches?0:tension;
     for(let i=0;i<49;i++){
       const f=(t*.35+i*.617)%1;
-      ctx.globalAlpha=(1-f)*.89;
-      ellipse(front-scale*(40+f*540),rail-scale*(92+f*88*Math.sin(i*6.81)+28*f),1+f,1,"#ffc15e");
+      ctx.globalAlpha=(1-f)*(.72+heat*.26);
+      ellipse(front-scale*(40+f*540),rail-scale*(92+f*88*Math.sin(i*6.81)+28*f),1+f+heat,1,"#ffc15e");
     }
     ctx.globalAlpha=1;
     rect(0,rail,w,h-rail,shade(rail,h*.91,"#040b1c00","#050e24df","#050b1b"));
@@ -258,7 +261,8 @@ const landscape = (() => {
   });
   if(!motion.matches)frameId=requestAnimationFrame(frame);
   return {
-    station(n){stage=n;resize()},
+    station(n){stage=n;speed=1;tension=burst=0;resize()},
+    pace(value){tension=value},
     boost(){if(!motion.matches){speed=4;burst=.95}},
     pause(value){
       if(stopped===value)return;
