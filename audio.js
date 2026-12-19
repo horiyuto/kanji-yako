@@ -22,6 +22,53 @@ const sound = (() => {
   const hz = note => 440 * 2 ** ((note - 69) / 12);
   const voices = new Set();
   let audio, noise, rails, resuming = false, enabled = true, leg = 0, beat = 0, nextBeat = 0;
+  // The MP3 wraps a quarter second of the opposite end around each edge to
+  // keep encoder padding outside the 32-bar loop, even on gapless decoders.
+  const loopStart=.25, loopLength=96;
+  let playing=false, loading=false, track, music, startedAt, offset=0;
+
+  async function startMusic(){
+    if(!playing || !enabled || !audio || document.hidden || music || loading)return;
+    if(!track){
+      loading=true;
+      try {
+        const response=await fetch("window-of-stars.mp3");
+        if(!response.ok)throw new Error(`HTTP ${response.status}`);
+        const buffer=await audio.decodeAudioData(await response.arrayBuffer());
+        if(buffer.duration<loopStart+loopLength)throw new Error("曲の長さが足りません");
+        track=buffer;
+      }catch(error){
+        console.warn("BGMを読み込めないため駅の伴奏を使います",error);
+        return;
+      }finally{loading=false}
+      if(!playing || !enabled || document.hidden)return;
+    }
+    const source=audio.createBufferSource(), volume=audio.createGain();
+    source.buffer=track;
+    source.loop=true;
+    source.loopStart=loopStart;
+    source.loopEnd=loopStart+loopLength;
+    source.connect(volume).connect(audio.destination);
+    source.onended=()=>{source.disconnect();volume.disconnect()};
+    const now=audio.currentTime;
+    volume.gain.setValueAtTime(0,now);
+    volume.gain.setTargetAtTime(.16,now,.12);
+    startedAt=now-offset;
+    source.start(now,loopStart+offset);
+    music={source,volume};
+  }
+  function silence(){
+    stopCues();
+    if(!music)return;
+    const now=audio.currentTime;
+    offset=(now-startedAt)%loopLength;
+    music.volume.gain.setTargetAtTime(0,now,.005);
+    music.source.stop(now+.03);
+    music=null;
+  }
+  function start(){playing=true;unlock()}
+  function pause(){playing=false;silence()}
+  function stop(){pause();offset=0}
 
   function unlock(){
     const Context = window.AudioContext || window.webkitAudioContext;
@@ -36,6 +83,7 @@ const sound = (() => {
       rails.type="bandpass";rails.frequency.value=1260;rails.Q.value=.85;
       rails.connect(audio.destination);
     }
+    startMusic();
     if(audio.state==="running" || resuming)return;
     resuming=true;
     audio.resume().catch(error=>console.warn("音声を再開できませんでした",error))
@@ -73,13 +121,13 @@ const sound = (() => {
     notes.forEach((note,i)=>tone(note,at+i*spacing,length,gain,type));
   }
   function play(cue){sequence(...cues[cue])}
-  function stop(){
+  function stopCues(){
     for(const source of voices)source.stop();
     voices.clear();
     nextBeat=0;
   }
   function station(nextLeg){
-    stop();
+    stopCues();
     leg=nextLeg;beat=0;
     sequence(themes[leg].arrival,.106,.42,.056);
     if(audio)nextBeat=audio.currentTime+.49;
@@ -91,8 +139,15 @@ const sound = (() => {
     const at=Math.max(audio.currentTime+.012,nextBeat);
     const step=beat%8, accent=step%4===0;
     nextBeat=at+interval;
-    clack(at,accent?.074:.039,accent?.096:.052);
-    if(accent || tension>.55)clack(at+(accent?.068:.049),.033,.035);
+    // The recording carries the regular wheel beat. Only layer the accelerating
+    // rails near timeout, or use the original station arrangement if offline.
+    const backing=music || loading;
+    const level=backing?tension*.45:1;
+    if(level){
+      clack(at,accent?.074:.039,(accent?.096:.052)*level);
+      if(accent || tension>.55)clack(at+(accent?.068:.049),.033,.035*level);
+    }
+    if(backing)return;
     if(step%2===0){
       const [root,fifth,upper]=chords[Math.floor(beat/8)%chords.length];
       tone([root,fifth,root+12,upper][step/2],at,interval*1.45,accent?.043:.027,"triangle");
@@ -104,8 +159,8 @@ const sound = (() => {
   function toggle(){
     enabled=!enabled;
     if(enabled){unlock();play("unmute")}
-    else stop();
+    else silence();
     return enabled;
   }
-  return {unlock,play,stop,station,rhythm,toggle};
+  return {start,play,stopCues,pause,stop,station,rhythm,toggle};
 })();

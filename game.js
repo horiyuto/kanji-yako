@@ -123,7 +123,7 @@ function displayTrack(leg){
   });
 }
 function begin(practice=false, missed=null){
-  sound.unlock();
+  sound.start();
   byId("results").close();
   training=practice;
   reviewMode=!!missed;
@@ -196,7 +196,7 @@ function tick(){
 function resolve(ok,reason="",reading=current().readings[0]){
   const answeredAt=performance.now();
   phase="feedback";
-  sound.stop();
+  sound.stopCues();
   landscape.pace(0);
   const q=current();
   historyLog.push({q,ok,missedAttempt,reading});
@@ -255,7 +255,7 @@ input.addEventListener("keydown",e=>{
   if(e.isComposing||e.keyCode===229)return;
   if(e.key==="Enter"){e.preventDefault();if(!e.repeat)byId("form").requestSubmit()}
 });
-for(const button of document.querySelectorAll(".controls button"))button.onpointerdown=e=>e.preventDefault();
+for(const button of document.querySelectorAll(".controls button, #audio"))button.onpointerdown=e=>e.preventDefault();
 byId("skip").onclick=()=>{
   if(phase!=="asking"||pausedAt)return;
   focusInput();
@@ -315,14 +315,14 @@ function finish(){
 function pause(){
   if(pausedAt||!["asking","feedback"].includes(phase))return;
   pausedAt=performance.now();cancelAnimationFrame(animation);
-  sound.stop();
+  sound.pause();
   landscape.pause(true);
   input.blur();
   byId("break").showModal();
 }
 function resume(){
   if(!pausedAt||document.hidden)return;
-  sound.unlock();
+  sound.start();
   deadline+=performance.now()-pausedAt;
   pausedAt=0;
   byId("break").close();
@@ -350,11 +350,12 @@ byId("break").oncancel=e=>{e.preventDefault();resume()};
 byId("results").oncancel=e=>{e.preventDefault();home()};
 byId("help").onclick=()=>byId("guide").showModal();
 byId("closeGuide").onclick=()=>byId("guide").close();
-document.addEventListener("visibilitychange",()=>{
-  if(!document.hidden)return;
+function leavePage(){
   if(phase==="asking"||phase==="feedback")pause();
   else sound.stop();
-});
+}
+document.addEventListener("visibilitychange",()=>{if(document.hidden)leavePage()});
+window.addEventListener("pagehide",leavePage);
 document.addEventListener("keydown",e=>{
   if(e.key==="Escape"&&!document.querySelector("dialog[open]")&&!e.isComposing){
     e.preventDefault();pause();
