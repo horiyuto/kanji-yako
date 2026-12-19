@@ -84,6 +84,22 @@ let phase="home", pausedAt=0, deadline=0, lastSecond, animation, missedAttempt;
 const current=()=>deck[index];
 const stationOf=q=>Math.min(stations.length-1,q.level);
 const focusInput=()=>input.focus({preventScroll:true});
+let composing=false;
+input.addEventListener("compositionstart",()=>{composing=true});
+input.addEventListener("compositionend",()=>{composing=false});
+// Phone keyboards keep their own copy of unconfirmed text, so rewriting the field
+// mid-composition makes it come back on the next keystroke. Blurring and refocusing
+// at once makes the keyboard confirm the text and start afresh.
+function confirmComposition(){
+  if(!composing||document.activeElement!==input)return;
+  input.blur();
+  focusInput();
+  composing=false;
+}
+function clearAnswer(){
+  confirmComposition();
+  input.value="";
+}
 function message(text){
   const span=document.createElement("span");
   span.textContent=text;
@@ -118,6 +134,7 @@ function begin(practice=false, missed=null){
   byId("home").hidden=byId("help").hidden=true;
   byId("play").hidden=byId("pause").hidden=false;
   byId("skip").textContent=practice?"答えを見る":"パス  −1♥";
+  clearAnswer();
   showQuestion();
   focusInput();
   cancelAnimationFrame(animation);
@@ -142,7 +159,6 @@ function showQuestion(){
   word.classList.add("arrive");
   byId("board").classList.remove("success");
   displayScore();
-  input.value="";
   missedAttempt=false;
   message(q.level===5?"いよいよ最終難問！":arrival&&!training?"3問を一発正解で駅印！":combo>=2?`${combo}問連続正解中！`:"なんと読む？");
   lastSecond=duration/1000;
@@ -207,7 +223,8 @@ function resolve(ok,reason="",reading=current().readings[0]){
     sound.play("failed");
   }
   displayScore();
-  input.value=reading;
+  // The reading is shown in the status, so the field is left free for the next one.
+  clearAnswer();
   deadline=performance.now()+(ok?900:2150);
 }
 byId("form").onsubmit=event=>{
@@ -220,13 +237,14 @@ byId("form").onsubmit=event=>{
   if(reading){resolve(true,"",reading);return}
   if(/[\u3400-\u9fff]/u.test(input.value)){
     message("漢字に変換せず、かなで入力してね");
+    confirmComposition();
     input.select();return;
   }
   missedAttempt=true;
   if(!training)deadline-=3000;
   combo=0;
   if(!training&&deadline<=performance.now()){updateClock(0);resolve(false,"時間切れ");return}
-  input.value="";
+  clearAnswer();
   message(training?"もう一度！":"もう一度！　−3秒");
   sound.play("wrong");
   input.classList.remove("shake");
@@ -237,7 +255,6 @@ input.addEventListener("keydown",e=>{
   if(e.isComposing||e.keyCode===229)return;
   if(e.key==="Enter"){e.preventDefault();if(!e.repeat)byId("form").requestSubmit()}
 });
-input.addEventListener("beforeinput",e=>{if(phase!=="asking")e.preventDefault()});
 for(const button of document.querySelectorAll(".controls button"))button.onpointerdown=e=>e.preventDefault();
 byId("skip").onclick=()=>{
   if(phase!=="asking"||pausedAt)return;
