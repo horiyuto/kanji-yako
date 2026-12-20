@@ -11,9 +11,9 @@
 :root{color-scheme:dark;--gold:#ffda8a;--ivory:#fff3d8;--ink:#0a1630;--red:#d84129;--serif:"Yu Mincho","YuMincho","Hiragino Mincho ProN","Noto Serif CJK JP","Noto Serif JP","MS PMincho",serif;--height:100dvh}
 *{box-sizing:border-box}
 body{margin:0;background:#060d20;color:var(--ivory);font-family:"Yu Gothic Medium","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;-webkit-tap-highlight-color:transparent}
-button,input{font:inherit;color:inherit}
+button,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;touch-action:manipulation;padding:0;transition:background .16s,filter .16s,transform .16s}
-button:focus-visible,input:focus-visible{outline:3px solid #9eeafa;outline-offset:4px}
+button:focus-visible,textarea:focus-visible{outline:3px solid #9eeafa;outline-offset:4px}
 button:active{transform:translateY(2px)}
 button:hover{filter:brightness(1.16)}
 svg{width:1.25em;height:1.25em;vertical-align:middle;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8}
@@ -73,10 +73,10 @@ h1{display:inline-block;font:900 min(16.6vw,16.7vh,178px)/1.22 var(--serif);marg
 #status{display:flex;align-items:center;justify-content:center;min-height:35px;font-weight:700;font-size:clamp(15px,2.45vh,23px);letter-spacing:.055em;color:#fff2c7;text-shadow:0 1px 4px #000,0 1px 12px #001331}
 #status span{background:#0b142ebf;border-radius:24px;padding:5px 18px}
 .controls{position:absolute;top:calc(var(--height)*.64);left:0;right:0}
-form{display:flex;gap:10px;height:clamp(54px,8vh,72px)}
-input{width:0;flex:1;min-width:0;border-radius:9px;border:2px solid #ecc983;background:#07142be8;box-shadow:inset 0 2px 9px #030711;text-align:center;font-size:clamp(20px,3.6vh,30px);font-weight:bold;caret-color:var(--gold)}
-input::placeholder{color:#bfc7d4;font-size:clamp(14px,2.3vh,20px);font-weight:500}
-input:focus{outline:none;box-shadow:0 0 0 3px #ffd27742}
+form{--row-height:clamp(54px,8vh,72px);display:flex;gap:10px;height:var(--row-height)}
+textarea{width:0;flex:1;min-width:0;border-radius:9px;border:2px solid #ecc983;background:#07142be8;box-shadow:inset 0 2px 9px #030711;text-align:center;font-size:clamp(20px,3.6vh,30px);font-weight:bold;caret-color:var(--gold);padding:0 2px;resize:none;overflow:hidden;line-height:calc(var(--row-height) - 4px)}
+textarea::placeholder{color:#bfc7d4;font-size:clamp(14px,2.3vh,20px);font-weight:500}
+textarea:focus{outline:none;box-shadow:0 0 0 3px #ffd27742}
 .primary{min-width:25%;font-size:clamp(18px,2.8vh,24px);gap:10px;letter-spacing:.08em;padding:0 14px}
 .controls .row{margin-top:12px}
 #hint{font-size:13px;color:#e1dfd9;text-shadow:0 2px 5px #08091a}
@@ -139,7 +139,7 @@ dialog .plain{margin:6px auto 0}
  .board{padding:5px 10px}.board .row,.route,.points{font-size:12px}#score,#life{font-size:16px}
  #word{font-size:min(11.5cqh,13vw,var(--cap))}.clock{font-size:12px}.bar{height:5px}
  #status{min-height:22px;font-size:13px}
- .controls{top:auto;bottom:6px}form{height:44px}.controls .row{margin-top:4px}
+ .controls{top:auto;bottom:6px}form{--row-height:44px}.controls .row{margin-top:4px}
  #hint{font-size:11px}#skip{min-height:32px;font-size:12px}
 }
 @container(max-height:390px){
@@ -198,7 +198,7 @@ dialog .plain{margin:6px auto 0}
   </div>
   <div class="controls">
    <form id="form">
-    <input id="answer" type="text" maxlength="44" placeholder="読みを入力" aria-label="漢字の読み" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+    <textarea id="answer" rows="1" wrap="off" maxlength="44" placeholder="読みを入力" aria-label="漢字の読み" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="enter"></textarea>
     <button type="submit" class="primary">決定<svg><use href="#arrow"/></svg></button>
    </form>
    <div class="row"><span id="hint">かな・カタカナ・ローマ字 OK</span><button class="plain" id="skip"></button></div>
@@ -208,7 +208,7 @@ dialog .plain{margin:6px auto 0}
 <dialog id="guide">
  <h2>遊び方</h2>
  <p>夜汽車で全5駅をめぐります。各駅3問、後ろの駅ほど難しくなります。</p>
- <p><strong>漢字の読みを入力して「決定」または Enter。</strong><br>例：夜空 → よぞら・ヨゾラ・yozora<br>送り仮名も含めて入力してください。</p>
+ <p><strong>漢字の読みを入力して「決定」または改行（Enter）。</strong><br>例：夜空 → よぞら・ヨゾラ・yozora<br>送り仮名も含めて入力してください。</p>
  <p>1問<strong>25秒</strong>。間違えると3秒減りますが、時間内なら何度でも挑戦できます。時間切れかパスで♥を1つ消費。3つなくなると運行終了です。</p>
  <p>速さと連続正解で得点アップ。<strong>練習モード</strong>は時間もライフも無制限で、最高記録には含まれません。</p>
  <p>通常モードでは、駅ごとに<strong>3問すべて一発正解</strong>すると駅印がもらえます。全5駅の印を集めよう！</p>
@@ -235,6 +235,6 @@ dialog .plain{margin:6px auto 0}
 <script src="landscape.js"></script>
 <script src="questions.js"></script>
 <script src="audio.js?v=starlight"></script>
-<script src="game.js?v=starlight"></script>
+<script src="game.js?v=continuous"></script>
 </body>
 </html>

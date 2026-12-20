@@ -83,23 +83,62 @@ const stamps=new Set();
 let phase="home", pausedAt=0, deadline=0, lastSecond, animation, missedAttempt;
 const current=()=>deck[index];
 const stationOf=q=>Math.min(stations.length-1,q.level);
-const focusInput=()=>input.focus({preventScroll:true});
-let composing=false;
-input.addEventListener("compositionstart",()=>{composing=true});
-input.addEventListener("compositionend",()=>{composing=false});
-// Phone keyboards keep their own copy of unconfirmed text, so rewriting the field
-// mid-composition makes it come back on the next keystroke. Blurring and refocusing
-// at once makes the keyboard confirm the text and start afresh.
-function confirmComposition(){
-  if(!composing||document.activeElement!==input)return;
-  input.blur();
-  focusInput();
-  composing=false;
+function focusInput(){
+  if(document.activeElement!==input)input.focus({preventScroll:true});
+}
+
+// Never blur to finish a composition: phones can dismiss the keyboard even if
+// focus is restored immediately. Some IMEs resend the entire marked string.
+let marked="", consumed="";
+function retireComposition(){
+  if(marked)consumed=marked;
+  marked="";
 }
 function clearAnswer(){
-  confirmComposition();
+  retireComposition();
   input.value="";
 }
+function resetComposition(){marked=consumed=""}
+input.addEventListener("compositionend",resetComposition);
+input.addEventListener("blur",resetComposition);
+function isReturn(event){
+  return event.inputType==="insertLineBreak" || event.inputType==="insertParagraph" ||
+    (event.inputType==="insertText" && /^[\r\n]+$/.test(event.data));
+}
+function resentCommit(event){
+  return consumed!=="" && event.inputType==="insertText" &&
+    (event.data===consumed || event.data===marked);
+}
+input.addEventListener("beforeinput",event=>{
+  if(!event.cancelable)return;
+  if(isReturn(event)){
+    // Software keyboards can send a line break without an Enter keydown.
+    event.preventDefault();
+    byId("form").requestSubmit();
+  }else if(resentCommit(event)){
+    // The new part is already displayed. Stop a second insertion before
+    // maxlength truncates the IME's history and makes it unrecognizable.
+    event.preventDefault();
+    resetComposition();
+  }
+});
+input.addEventListener("input",event=>{
+  // A keyboard may skip beforeinput or send a non-cancellable edit.
+  if(input.value.includes("\n"))input.value=input.value.replace(/\n/g,"");
+  if(isReturn(event)){byId("form").requestSubmit();return}
+  const composing=event.isComposing || event.inputType==="insertCompositionText";
+  const text=event.data??"";
+  const commit=event.inputType==="insertFromComposition" || resentCommit(event);
+  // A fresh composition may start with the same single kana as the last try.
+  const continued=composing && (text!==consumed || marked!=="");
+  if(consumed && (continued || commit) && text.startsWith(consumed)){
+    // Rewriting the field can also cause subsequent updates to be appended
+    // instead of replacing the marked range. Use just this update's new part.
+    input.value=text.slice(consumed.length);
+  }else consumed="";
+  marked=composing?text:"";
+  if(!composing)consumed="";
+});
 function message(text){
   const span=document.createElement("span");
   span.textContent=text;
@@ -237,7 +276,7 @@ byId("form").onsubmit=event=>{
   if(reading){resolve(true,"",reading);return}
   if(/[\u3400-\u9fff]/u.test(input.value)){
     message("漢字に変換せず、かなで入力してね");
-    confirmComposition();
+    retireComposition();
     input.select();return;
   }
   missedAttempt=true;
@@ -255,7 +294,10 @@ input.addEventListener("keydown",e=>{
   if(e.isComposing||e.keyCode===229)return;
   if(e.key==="Enter"){e.preventDefault();if(!e.repeat)byId("form").requestSubmit()}
 });
-for(const button of document.querySelectorAll(".controls button, #audio"))button.onpointerdown=e=>e.preventDefault();
+for(const button of document.querySelectorAll(".controls button, #audio")){
+  // WebKit can still dispatch mousedown after a cancelled touch pointerdown.
+  button.onpointerdown=button.onmousedown=e=>e.preventDefault();
+}
 byId("skip").onclick=()=>{
   if(phase!=="asking"||pausedAt)return;
   focusInput();
