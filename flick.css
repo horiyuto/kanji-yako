@@ -9,7 +9,7 @@
 }
 .flick header{padding-top:max(8px,env(safe-area-inset-top))}
 .flick #play{top:calc(max(8px,env(safe-area-inset-top)) + 47px);bottom:var(--bottom);display:flex;flex-direction:column;justify-content:space-between}
-.flick .dashboard{container:dashboard / size;height:calc(100% - var(--panel) - 11cqh);min-height:min(152px,100% - var(--panel) - 5px);max-height:none;margin:0 auto;gap:clamp(3px,1cqh,9px)}
+.flick .dashboard{container:dashboard / size;height:calc(100% - var(--panel) - 11cqh - clamp(0px,30cqh - 165px,32px));min-height:min(152px,100% - var(--panel) - 5px);max-height:none;margin:0 auto;gap:clamp(3px,1cqh,9px)}
 .flick .board{padding:clamp(5px,1.1cqh,12px) 12px;container-type:size}
 .flick #word{font-size:clamp(16px,min(55cqh,calc((100cqh - 34px) * .85),16.8vw,var(--cap)),90px)}
 .flick #status{font-size:clamp(12px,2.15cqh,16px);min-height:0;line-height:1.35}

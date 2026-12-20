@@ -50,8 +50,11 @@ async function type(page,text){
   }
 }
 
-test("iPhone: 出発からタップとフリックだけで正解を重ね、演出中の一文字目も残る", async () => {
+test("iPhone: ふつうで連続正解し、駅をまたいでも演出中の一文字目が残る", async () => {
   const page = await start();
+  assert.equal(await page.evaluate("byId('time').textContent"), "35 秒");
+  assert.deepEqual(await page.evaluate("deck.map(q=>normalQuestions.findIndex(pool=>pool.includes(q)))"),
+    [0,0,0,1,1,1,2,2,2,3,3,3,4,4,4]);
   const top = await page.evaluate("byId('keypad').getBoundingClientRect().top");
   for(let i=0;i<4;i++){
     const answer = await reading(page);
@@ -59,6 +62,7 @@ test("iPhone: 出発からタップとフリックだけで正解を重ね、演
     assert.equal(await displayed(page), answer);
     await page.tap("#decide");
     assert.equal(await displayed(page), "");
+    if(i===2)assert.match(await page.evaluate("byId('category').textContent"), /3問連続正解/);
     const first = (await reading(page,1))[0];
     await type(page,first);
     assert.equal(await page.evaluate("phase"), "feedback");
@@ -70,9 +74,27 @@ test("iPhone: 出発からタップとフリックだけで正解を重ね、演
   assert.deepEqual(await page.evaluate("[focusCount,historyLog.filter(h=>h.ok).length]"), [0,4]);
 });
 
+test("ふつうの最高記録は旧通常と旧かんたんの記録を上書きしない", async () => {
+  const page = await start("#start","#normal");
+  const previous = await page.evaluate(`['yako.best.v2','yako.best.easy.v1'].map(k=>localStorage.getItem(k))`);
+  await type(page,await reading(page));
+  await page.tap("#decide");
+  await page.waitFor("index===1 && phase==='asking'");
+  for(let i=0;i<3;i++){
+    await page.tap("#skip");
+    await page.evaluate("deadline=performance.now()");
+    await page.waitFor("phase!=='feedback'");
+  }
+  assert.equal(await page.evaluate("byId('resultCourse').textContent"), "ふつう");
+  assert.equal(await page.evaluate("localStorage.getItem('yako.best.normal.v1')"),String(await page.evaluate("score")));
+  assert.deepEqual(await page.evaluate(`['yako.best.v2','yako.best.easy.v1'].map(k=>localStorage.getItem(k))`), previous);
+  await page.tap("#again");
+  assert.equal(await page.evaluate("normalQuestions[0].includes(current())"),true);
+});
+
 test("iPhone: 全出題文字、連打・小文字・濁点・削除、端末キーとの切替", async () => {
   const page = await start("#practice");
-  const letters = await page.evaluate("[...new Set([...questions,...easyQuestions].flatMap(pool=>pool.flatMap(q=>q.readings)).join(''))].join('')");
+  const letters = await page.evaluate("[...new Set([...questions,...normalQuestions,...easyQuestions].flatMap(pool=>pool.flatMap(q=>q.readings)).join(''))].join('')");
   for(let i=0;i<letters.length;i+=20){
     const chunk = letters.slice(i,i+20);
     await type(page,chunk);
@@ -119,13 +141,13 @@ test("iPhone: 時間切れ・パス後も続けて入力し、再挑戦では空
   assert.deepEqual(await page.evaluate("[focusCount,historyLog[0].ok]"), [0,true]);
 });
 
-test("かんたん: ヒントのあとも時間を引かず、15問の記録・練習を通常と分ける", async () => {
+test("かんたん: ヒントのあとも時間を引かず、15問の記録・練習をむずかしいと分ける", async () => {
   const page = await start("#start", "#easy");
   assert.equal(await page.evaluate("byId('time').textContent"), "45 秒");
   assert.deepEqual(await page.evaluate("deck.map(q=>easyQuestions.findIndex(pool=>pool.includes(q)))"),
     [0,0,0,1,1,1,2,2,2,3,3,3,4,4,4]);
   assert.equal(await page.evaluate("new Set(deck.map(q=>q.word)).size"), 15);
-  const normalBest = await page.evaluate("localStorage.getItem('yako.best.v2')");
+  const hardBest = await page.evaluate("localStorage.getItem('yako.best.v2')");
   const first = await reading(page);
   const before = await page.evaluate("deadline");
   await type(page, "ああっ");
@@ -145,7 +167,7 @@ test("かんたん: ヒントのあとも時間を引かず、15問の記録・�
   assert.deepEqual(await page.evaluate("[focusCount,historyLog.filter(a=>a.ok).length,[...stamps]]"), [0,15,[1,2,3,4]]);
   const score = await page.evaluate("score");
   assert.equal(await page.evaluate("localStorage.getItem('yako.best.easy.v1')"), String(score));
-  assert.equal(await page.evaluate("localStorage.getItem('yako.best.v2')"), normalBest);
+  assert.equal(await page.evaluate("localStorage.getItem('yako.best.v2')"), hardBest);
 
   await page.tap("#retry");
   assert.deepEqual(await page.evaluate("[deck.length,current().readings[0],byId('time').textContent]"), [1,first,"∞"]);
@@ -157,7 +179,7 @@ test("かんたん: ヒントのあとも時間を引かず、15問の記録・�
   assert.deepEqual(await page.evaluate("[easyQuestions[0].includes(current()),byId('time').textContent]"), [true,"∞"]);
   await page.tap("#pause");
   await page.tap("#quit");
-  await page.tap("#normal");
+  await page.tap("#hard");
   await page.tap("#start");
   assert.equal(await page.evaluate("byId('time').textContent"), "25 秒");
   assert.deepEqual(await page.evaluate("deck.map(q=>questions.findIndex(pool=>pool.includes(q)))"),

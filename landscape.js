@@ -6,7 +6,7 @@ const landscape = (() => {
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const tau = Math.PI * 2;
   let ctx, w, h, scale, rail, dpr, seed, stars, stage = 0;
-  let elapsed = 0, previous = 0, speed = 1, tension = 0, burst = 0, stopped = false, frameId;
+  let elapsed = 0, previous = 0, speed = 1, tension = 0, burst = 0, power = 0, stopped = false, frameId;
   const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   function rect(x,y,a,b,c) {
     ctx.fillStyle=c; ctx.fillRect(x,y,a,b);
@@ -201,12 +201,48 @@ const landscape = (() => {
     ellipse(-9,-44,5,7,"#fffcd2");glow(-8,-44,32,"#ffe196c9");
     ctx.restore();
   }
+  function express(front,flare){
+    ctx.save();
+    ctx.translate(front,rail);ctx.scale(scale,scale);
+    const age=1-burst, reach=145+power*48;
+    // Puffs start at the chimney and curl back along the roof of the train.
+    for(let i=0;i<12+power*4;i++){
+      const u=age*1.8-i*.033;
+      if(u<=0||u>=1)continue;
+      const plume=power>=3 && i%3===1;
+      const x=-39+(plume?72*u:-(reach*u*u))+Math.sin(i*4)*u*36;
+      const y=-90-(plume?77:39)*(1-Math.exp(-9*u))+Math.cos(i*1.8+age*12)*u*22;
+      const r=5+Math.sin(u*Math.PI)*(8+power*3);
+      ctx.globalAlpha=flare*(1-u*u)*.92;
+      ellipse(x,y,r*1.34,r,"#a6cee7");
+      ellipse(x+2,y-r*.27,r*1.18,r*.85,"#fff9e4");
+    }
+    for(let i=0;i<power*5;i++){
+      const u=(age*1.48+i*.61)%1;
+      ctx.globalAlpha=flare*(1-u);
+      sparkle(-39+u*(124*Math.cos(i*2.7)-38),-88-96*u,4+i%5,"#ffdd78");
+    }
+    ctx.globalAlpha=flare;
+    glow(-9,-44,62+power*7,"#ffcd52cc");
+    sparkle(-9,-44,15+power,"#fffde5");
+    // The cylinders vent near the wheels, with gold streaks along the rails.
+    for(let i=0;i<8+power*4;i++){
+      const u=(age*1.35+i*.381)%1;
+      const x=-48-u*(246+power*37), y=-5-(i%5)*3;
+      ctx.globalAlpha=flare*(1-u);
+      if(i%3===0)ellipse(x,y,24+32*u,4+10*u,"#e3f7ffb5");
+      else line(x,y,x-42-66*u,y,"#ffb447",1.6);
+      sparkle(x,y-(i%7)*8*u,3+i%6,"#fff1a2");
+    }
+    ctx.restore();
+  }
   function frame(now){
     const dt=Math.min((now-previous)/1000,.08);previous=now;
     if(!stopped&&!motion.matches){
-      speed+=(1+1.6*tension-speed)*dt*2;elapsed+=dt*speed;burst=Math.max(0,burst-dt);
+      speed+=(1+1.6*tension-speed)*dt*2;elapsed+=dt*speed;burst=Math.max(0,burst-dt/1.32);
     }
-    const t=elapsed,front=w*(w<h?.81:.71)+Math.sin(t*.65)*scale*9;
+    const flare=motion.matches?0:Math.min(1,(1-burst)*8,burst*1.9);
+    const t=elapsed,front=w*(w<h?.81:.71)+scale*(Math.sin(t*.65)*9+flare*(12+power*4));
     ctx.setTransform(dpr,0,0,dpr,0,0);ctx.drawImage(sky,0,0,w,h);
     for(const [x,y,r] of stars)sparkle(x,y,r*(.73+.27*Math.sin(t*2+x)),"#fff8d1");
     const step=165*scale, offset=(t*72*scale)%step;
@@ -227,6 +263,7 @@ const landscape = (() => {
       ellipse(x,y,scale*(7+42*f),scale*(6+20*f+5*Math.sin(i)),"#c6d7ea");
     }
     ctx.globalAlpha=1;train(front,t*260);
+    if(flare>0)express(front,flare);
     const heat=motion.matches?0:tension;
     for(let i=0;i<49;i++){
       const f=(t*.35+i*.617)%1;
@@ -235,10 +272,10 @@ const landscape = (() => {
     }
     ctx.globalAlpha=1;
     rect(0,rail,w,h-rail,shade(rail,h*.91,"#040b1c00","#050e24df","#050b1b"));
-    if(burst>0){
+    if(flare>0){
       for(let i=0;i<48;i++){
         const a=i*2.4,r=(1-burst)*(.2+i%8*.045);
-        ctx.globalAlpha=burst;
+        ctx.globalAlpha=flare;
         sparkle(w*(.5+Math.cos(a)*r),h*(.29+Math.sin(a)*r),3+i%6,"#ffdf85");
       }
       ctx.globalAlpha=1;
@@ -249,7 +286,10 @@ const landscape = (() => {
     w=canvas.clientWidth;h=canvas.clientHeight;dpr=Math.min(devicePixelRatio,2);
     scale=Math.min(h*.00126,w*.00202,1.85);
     rail=h*(h<550&&!canvas.parentElement.classList.contains("flick") ? (stage ? .708 : .655) : .625);
-    canvas.width=sky.width=Math.round(w*dpr);canvas.height=sky.height=Math.round(h*dpr);
+    sky.width=Math.round(w*dpr);sky.height=Math.round(h*dpr);
+    // Setting the same size would blank the train for a frame at each station.
+    if(canvas.width!==sky.width)canvas.width=sky.width;
+    if(canvas.height!==sky.height)canvas.height=sky.height;
     paintSky();ctx=canvas.getContext("2d");
     if(motion.matches||stopped)frame(performance.now());
   }
@@ -261,9 +301,17 @@ const landscape = (() => {
   });
   if(!motion.matches)frameId=requestAnimationFrame(frame);
   return {
-    station(n){stage=n;speed=1;tension=burst=0;resize()},
+    station(n){
+      // Let the last steam trail settle across a station change.
+      if(n===0 || n===6 || stage===0 || stage===6){speed=1;burst=0}
+      stage=n;tension=0;resize();
+    },
     pace(value){tension=value},
-    boost(){if(!motion.matches){speed=4;burst=.95}},
+    boost(combo){
+      if(motion.matches)return;
+      power=Math.min(combo,6);
+      speed=3+power*.85;burst=1;
+    },
     pause(value){
       if(stopped===value)return;
       stopped=value;

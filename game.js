@@ -64,21 +64,26 @@ byId("audio").onclick=()=>{
   byId("audio").setAttribute("aria-pressed",String(enabled));
 };
 
-const normal={pools:questions, counts:[3,3,3,3,2,1], duration:25000, key:"yako.best.v2", record:byId("best")};
-const easy={pools:easyQuestions, counts:[3,3,3,3,3], duration:45000, key:"yako.best.easy.v1", record:byId("easyBest")};
-for(const mode of [normal,easy]){
+const courses={
+  easy:{name:"かんたん", pools:easyQuestions, duration:45000, key:"yako.best.easy.v1", record:byId("easyBest")},
+  normal:{name:"ふつう", pools:normalQuestions, duration:35000, key:"yako.best.normal.v1", record:byId("normalBest")},
+  hard:{name:"むずかしい", pools:questions, duration:25000, key:"yako.best.v2", record:byId("best")}
+};
+for(const mode of Object.values(courses)){
   mode.best=0;
   try { mode.best=Number(localStorage.getItem(mode.key))||0 }
   catch(error){console.warn("記録を読み込めませんでした",error)}
   mode.record.textContent=mode.best.toLocaleString("ja-JP");
 }
-let course=normal;
+let course;
 
 function drawDeck(){
   const deck=[];
   for(const [level,pool] of course.pools.entries()){
     const remaining=pool.slice();
-    for(let i=0;i<course.counts[level];i++){
+    // The last hard station draws two regular questions and one finale.
+    const count=course===courses.hard?[3,3,3,3,2,1][level]:3;
+    for(let i=0;i<count;i++){
       deck.push(remaining.splice(Math.floor(Math.random()*remaining.length),1)[0]);
     }
   }
@@ -193,7 +198,7 @@ function displayTrack(leg){
 function begin(practice=false, missed=null){
   sound.start();
   byId("results").close();
-  course=byId("easy").checked?easy:normal;
+  course=courses[document.querySelector('input[name="difficulty"]:checked').id];
   training=practice;
   reviewMode=!!missed;
   deck=missed||drawDeck();
@@ -219,7 +224,8 @@ function showQuestion(){
   }
   byId("station").textContent=reviewMode?"復習":`第${leg+1}駅　${stations[leg]}`;
   displayTrack(leg);
-  byId("category").textContent=(course===easy?"かんたん ・ ":q.level===5?"最終難問 ・ ":"")+q.category;
+  const prefix=course===courses.hard?(q.level===5?"最終難問 ・ ":""):`${course.name}・`;
+  byId("category").textContent=prefix+q.category;
   byId("count").textContent=`第 ${index+1} / ${deck.length} 問`;
   const word=byId("word");
   word.textContent=q.word;
@@ -289,9 +295,10 @@ function resolve(ok,reason="",reading=current().readings[0]){
       displayTrack(leg);
     }
     message(`○  ${reading}　+${earned}点${stamped?"　◆ 駅印":""}`);
-    sound.play(stamped?"stamp":"correct");
+    sound.success(combo,stamped);
+    if(combo>=2)byId("category").textContent=`${combo}問連続正解！`;
     byId("board").classList.add("success");
-    landscape.boost();
+    landscape.boost(combo);
   }else{
     combo=0;
     if(!training)lives--;
@@ -323,11 +330,11 @@ function submitAnswer(){
     input.select();return;
   }
   missedAttempt=true;
-  if(!training && course===normal)deadline-=3000;
+  if(!training && course!==courses.easy)deadline-=3000;
   combo=0;
   if(!training&&deadline<=performance.now()){updateClock(0);resolve(false,"時間切れ");return}
   clearAnswer();
-  if(course===easy){
+  if(course===courses.easy){
     const hint=current().readings[0];
     message(`ヒント：${hint[0]}${"○".repeat(hint.length-1)}　${hint.length}文字`);
   }else message(training?"もう一度！":"もう一度！　−3秒");
@@ -370,7 +377,7 @@ function finish(){
   }
   if(cleared)landscape.station(6);
   sound.play(cleared?"finish":"halt");
-  byId("resultCourse").textContent=course===easy?"かんたん":"通常";
+  byId("resultCourse").textContent=course.name;
   byId("resultTitle").textContent=training?"練習終了":!cleared?"運行終了":correct===deck.length?"全問正解！":"終点到着！";
   const tally=byId("tally");
   tally.textContent=`${historyLog.length}問中 ${correct}問正解　`;

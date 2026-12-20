@@ -23,8 +23,8 @@ const sound = (() => {
   const voices = new Set();
   let audio, noise, rails, resuming = false, enabled = true, leg = 0, beat = 0, nextBeat = 0;
   // The MP3 wraps a quarter second of the opposite end around each edge to
-  // keep encoder padding outside the 32-bar loop, even on gapless decoders.
-  const loopStart=.25, loopLength=96;
+  // keep encoder padding outside the 48-bar loop (4/4 at 128 BPM).
+  const loopStart=.25, loopLength=90;
   let playing=false, loading=false, track, music, startedAt, offset=0;
 
   async function startMusic(){
@@ -32,7 +32,7 @@ const sound = (() => {
     if(!track){
       loading=true;
       try {
-        const response=await fetch("window-of-stars.mp3");
+        const response=await fetch("dawn-express.mp3");
         if(!response.ok)throw new Error(`HTTP ${response.status}`);
         const buffer=await audio.decodeAudioData(await response.arrayBuffer());
         if(buffer.duration<loopStart+loopLength)throw new Error("曲の長さが足りません");
@@ -89,10 +89,13 @@ const sound = (() => {
     audio.resume().catch(error=>console.warn("音声を再開できませんでした",error))
       .finally(()=>{resuming=false});
   }
-  function voice(source,at,length,gain,output=audio.destination){
+  function voice(source,at,length,gain,output=audio.destination,attack=.008,hold=0){
     const volume=audio.createGain();
     volume.gain.setValueAtTime(.0001,at);
-    volume.gain.exponentialRampToValueAtTime(gain,at+.008);
+    if(hold){
+      volume.gain.linearRampToValueAtTime(gain,at+attack);
+      volume.gain.linearRampToValueAtTime(gain*.8,at+attack+hold);
+    }else volume.gain.exponentialRampToValueAtTime(gain,at+attack);
     volume.gain.exponentialRampToValueAtTime(.0001,at+length);
     source.connect(volume).connect(output);
     voices.add(source);
@@ -121,6 +124,24 @@ const sound = (() => {
     notes.forEach((note,i)=>tone(note,at+i*spacing,length,gain,type));
   }
   function play(cue){sequence(...cues[cue])}
+  function success(combo,stamped){
+    if(combo%3!==0){play(stamped?"stamp":"correct");return}
+    if(!enabled || document.hidden || !audio || audio.state!=="running")return;
+    // Replace the jingle with a bell and a steam chord. Even the longer
+    // whistle decays before the next station's arrival at 900 ms.
+    sequence(stamped?[81,86]:[78,81],.075,.21,.041);
+    const at=audio.currentTime+.15, length=combo>=6?.67:.54;
+    clack(at-.02,.088,.038);
+    for(const [note,gain] of [[69,.022],[74,.028],[78,.014],[86,.004]]){
+      const pipe=audio.createOscillator();
+      const f=hz(note)*(1+(note-74)*.0006);
+      pipe.frequency.setValueAtTime(f*.91,at);
+      pipe.frequency.exponentialRampToValueAtTime(f,at+.085);
+      pipe.frequency.linearRampToValueAtTime(f*1.012,at+length*.52);
+      pipe.frequency.exponentialRampToValueAtTime(f*.945,at+length);
+      voice(pipe,at,length,gain,audio.destination,.085,length*.43);
+    }
+  }
   function stopCues(){
     for(const source of voices)source.stop();
     voices.clear();
@@ -162,5 +183,5 @@ const sound = (() => {
     else silence();
     return enabled;
   }
-  return {start,play,stopCues,pause,stop,station,rhythm,toggle};
+  return {start,play,success,stopCues,pause,stop,station,rhythm,toggle};
 })();
