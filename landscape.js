@@ -248,7 +248,7 @@ const landscape = (() => {
   function resize(){
     w=canvas.clientWidth;h=canvas.clientHeight;dpr=Math.min(devicePixelRatio,2);
     scale=Math.min(h*.00126,w*.00202,1.85);
-    rail=h*(h<550 ? (stage ? .708 : .655) : .625);
+    rail=h*(h<550&&!canvas.parentElement.classList.contains("flick") ? (stage ? .708 : .655) : .625);
     canvas.width=sky.width=Math.round(w*dpr);canvas.height=sky.height=Math.round(h*dpr);
     paintSky();ctx=canvas.getContext("2d");
     if(motion.matches||stopped)frame(performance.now());

@@ -2,6 +2,10 @@
 
 const byId = id => document.getElementById(id);
 const input = byId("answer");
+const iPhone = /iPhone|iPod/.test(navigator.userAgent) || navigator.platform==="iPhone" ||
+  (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1 && Math.min(screen.width,screen.height)<600);
+let useFlick=iPhone;
+byId("keyHelp").hidden=!iPhone;
 const stations = ["星見原","月ノ森","天ノ川","雲ノ峰","暁ヶ丘"];
 const duration = 25000;
 const normalize = text => text.normalize("NFKC").trim().toLowerCase()
@@ -84,8 +88,28 @@ let phase="home", pausedAt=0, deadline=0, lastSecond, animation, missedAttempt;
 const current=()=>deck[index];
 const stationOf=q=>Math.min(stations.length-1,q.level);
 function focusInput(){
-  if(document.activeElement!==input)input.focus({preventScroll:true});
+  if(!useFlick && document.activeElement!==input)input.focus({preventScroll:true});
 }
+function showInputMode(){
+  byId("app").classList.toggle("flick",useFlick);
+  byId("form").hidden=byId("hint").hidden=useFlick;
+  byId("keypad").hidden=byId("reading").hidden=!useFlick;
+  byId("mode").hidden=!iPhone;
+  byId("modeLabel").textContent=useFlick?"端末キー":"かなキー";
+}
+flick.bind(byId("mode"),()=>{
+  if(pausedAt || !["asking","feedback"].includes(phase))return;
+  flick.cancel();
+  if(useFlick){
+    input.value=flick.value;
+  }else{
+    input.blur();
+    flick.write(input.value);
+  }
+  useFlick=!useFlick;
+  showInputMode();
+  focusInput();
+});
 
 // Never blur to finish a composition: phones can dismiss the keyboard even if
 // focus is restored immediately. Some IMEs resend the entire marked string.
@@ -95,6 +119,8 @@ function retireComposition(){
   marked="";
 }
 function clearAnswer(){
+  flick.cancel();
+  flick.write("");
   retireComposition();
   input.value="";
 }
@@ -173,6 +199,7 @@ function begin(practice=false, missed=null){
   byId("home").hidden=byId("help").hidden=true;
   byId("play").hidden=byId("pause").hidden=false;
   byId("skip").textContent=practice?"答えを見る":"パス  −1♥";
+  showInputMode();
   clearAnswer();
   showQuestion();
   focusInput();
@@ -202,6 +229,8 @@ function showQuestion(){
   message(q.level===5?"いよいよ最終難問！":arrival&&!training?"3問を一発正解で駅印！":combo>=2?`${combo}問連続正解中！`:"なんと読む？");
   lastSecond=duration/1000;
   phase="asking";
+  byId("decide").disabled=false;
+  byId("skip").disabled=false;
   deadline=performance.now()+duration;
   updateClock(duration);
 }
@@ -235,6 +264,8 @@ function tick(){
 function resolve(ok,reason="",reading=current().readings[0]){
   const answeredAt=performance.now();
   phase="feedback";
+  byId("decide").disabled=true;
+  byId("skip").disabled=iPhone;
   sound.stopCues();
   landscape.pace(0);
   const q=current();
@@ -268,14 +299,20 @@ function resolve(ok,reason="",reading=current().readings[0]){
 }
 byId("form").onsubmit=event=>{
   event.preventDefault();
+  if(!useFlick)submitAnswer();
+};
+flick.bind(byId("decide"),submitAnswer);
+function submitAnswer(){
   if(phase!=="asking"||pausedAt)return;
   focusInput();
   if(!training&&performance.now()>=deadline){resolve(false,"時間切れ");return}
-  if(!input.value.trim()){message("読みを入力してね");return}
-  const reading=current().readings.find(r=>matches(input.value,r));
+  const text=useFlick?flick.value:input.value;
+  if(!text.trim()){message("読みを入力してね");return}
+  const reading=current().readings.find(r=>matches(text,r));
   if(reading){resolve(true,"",reading);return}
-  if(/[\u3400-\u9fff]/u.test(input.value)){
+  if(/[\u3400-\u9fff]/u.test(text)){
     message("漢字に変換せず、かなで入力してね");
+    if(useFlick){clearAnswer();return}
     retireComposition();
     input.select();return;
   }
@@ -286,25 +323,30 @@ byId("form").onsubmit=event=>{
   clearAnswer();
   message(training?"もう一度！":"もう一度！　−3秒");
   sound.play("wrong");
-  input.classList.remove("shake");
-  void input.offsetWidth;
-  input.classList.add("shake");
-};
+  const field=useFlick?byId("reading"):input;
+  field.classList.remove("shake");
+  void field.offsetWidth;
+  field.classList.add("shake");
+}
 input.addEventListener("keydown",e=>{
   if(e.isComposing||e.keyCode===229)return;
   if(e.key==="Enter"){e.preventDefault();if(!e.repeat)byId("form").requestSubmit()}
 });
-for(const button of document.querySelectorAll(".controls button, #audio")){
+byId("mode").onmousedown=event=>event.preventDefault();
+for(const button of document.querySelectorAll("#form button, #skip, #audio")){
   // WebKit can still dispatch mousedown after a cancelled touch pointerdown.
   button.onpointerdown=button.onmousedown=e=>e.preventDefault();
 }
-byId("skip").onclick=()=>{
+function skipQuestion(){
   if(phase!=="asking"||pausedAt)return;
   focusInput();
   resolve(false,training?"答え":"パス");
-};
+}
+if(iPhone)flick.bind(byId("skip"),skipQuestion);
+else byId("skip").onclick=skipQuestion;
 function finish(){
   phase="result";
+  flick.cancel();
   sound.stop();
   input.blur();
   const correct=historyLog.filter(a=>a.ok).length;
@@ -356,6 +398,7 @@ function finish(){
 }
 function pause(){
   if(pausedAt||!["asking","feedback"].includes(phase))return;
+  flick.cancel();
   pausedAt=performance.now();cancelAnimationFrame(animation);
   sound.pause();
   landscape.pause(true);
@@ -374,6 +417,8 @@ function resume(){
 }
 function home(){
   phase="home";pausedAt=0;
+  byId("app").classList.remove("flick");
+  byId("mode").hidden=true;
   sound.stop();
   cancelAnimationFrame(animation);
   byId("break").close();byId("results").close();

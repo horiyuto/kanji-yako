@@ -1,0 +1,67 @@
+#mode{font-size:12px;letter-spacing:0;padding:0 10px}
+#mode svg{width:19px;height:19px}
+#app.flick{
+  --key:clamp(44px,8.4cqh,68px);
+  --gap:clamp(5px,1cqh,9px);
+  --read:clamp(42px,7.2cqh,56px);
+  --bottom:max(12px,calc(env(safe-area-inset-bottom) + 6px));
+  --panel:calc(4 * (var(--key) + var(--gap)) + var(--read));
+}
+.flick header{padding-top:max(8px,env(safe-area-inset-top))}
+.flick #play{top:calc(max(8px,env(safe-area-inset-top)) + 47px);bottom:var(--bottom);display:flex;flex-direction:column;justify-content:space-between}
+.flick .dashboard{container:dashboard / size;height:calc(100% - var(--panel) - 11cqh);min-height:min(152px,100% - var(--panel) - 5px);max-height:none;margin:0 auto;gap:clamp(3px,1cqh,9px)}
+.flick .board{padding:clamp(5px,1.1cqh,12px) 12px;container-type:size}
+.flick #word{font-size:clamp(16px,min(55cqh,calc((100cqh - 34px) * .85),16.8vw,var(--cap)),90px)}
+.flick #status{font-size:clamp(12px,2.15cqh,16px);min-height:0;line-height:1.35}
+.flick #status span{padding:3px 8px}
+/* Keep the railway (62.5% of the canvas) above the fixed keyboard. */
+.flick #land{height:calc((100% - var(--bottom) - var(--panel) - 10px) * 1.6)}
+.flick .controls{position:relative;inset:auto;flex:none;margin:0 auto;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.flick .controls .row{height:var(--read);margin:0;gap:var(--gap)}
+.flick #skip{min-height:0;height:100%;padding:0 10px;background:#0a1835e8;font-size:13px}
+#reading{flex:1;min-width:0;overflow:hidden;white-space:nowrap;line-height:calc(var(--read) - 2px);border:1px solid #e1bf7d;border-radius:9px;background:#06122cf5;box-shadow:inset 0 2px 9px #030711;color:#ffedbe;font-size:clamp(20px,5.9vw,26px);font-weight:700;letter-spacing:.06em}
+#reading:empty::before{content:"下のキーでフリック入力";color:#c1cfe5;font-size:14px;letter-spacing:.02em;font-weight:500;vertical-align:top}
+#keypad{margin-top:var(--gap);display:grid;grid-template-columns:repeat(3,1fr) .86fr;grid-template-rows:repeat(4,var(--key));gap:var(--gap);touch-action:none}
+#keypad button{min-width:0;border-radius:9px;touch-action:none;font-size:clamp(20px,3.7cqh,28px);font-weight:700;transition:none}
+#keypad .letter{background:linear-gradient(#fff8e8,#efdfbb);border:1px solid #ffedbd;box-shadow:0 3px #a9824a,inset 0 -1px #d9bf8a;color:#122341}
+#keypad .aux{background:linear-gradient(#31476b,#1d3153);border:1px solid #7791b7;box-shadow:0 3px #0b1429;color:#ffe6ab;font-size:clamp(16px,2.8cqh,21px)}
+#keypad #erase svg{width:27px;height:23px}
+#keypad #decide{grid-area:3/4/5/5;gap:5px;flex-direction:column;padding:0;font-size:19px}
+#keypad #decide:disabled{background:#3d4961;color:#ccd1df;box-shadow:0 3px #11192d}
+#keypad .letter.held{background:#ffd37a;transform:translateY(2px)}
+#choices{position:absolute;pointer-events:none;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);width:108px;height:108px;filter:drop-shadow(0 3px 6px #020b22ba);z-index:3;transform:translate(-50%,-50%)}
+#choices span{grid-area:2/2;display:grid;place-items:center;border-radius:7px;color:#f5f8ff;background:#163562;border:1px solid #859bbd;font-size:21px;font-weight:bold}
+#choices span:nth-child(2){grid-area:2/1}
+#choices span:nth-child(3){grid-area:1/2}
+#choices span:nth-child(4){grid-area:2/3}
+#choices span:nth-child(5){grid-area:3/2}
+#choices span:empty{visibility:hidden}
+#choices .selected{background:#ffdc8c;border-color:#ffefbc;color:#15213d;text-shadow:none}
+@container dashboard (max-height:180px){
+  .flick .board{padding:4px 10px}
+  .flick .board .row,.flick .clock{font-size:12px}
+  .flick #status{font-size:12px}
+}
+@container dashboard (max-height:146px){
+  .flick .board .row{display:none}
+  .flick #word{font-size:min(55cqh,13vw,var(--cap))}
+  .flick .board{padding:2px 10px}
+}
+@container dashboard (max-height:120px){
+  .flick .dashboard>.row{display:none}
+}
+@media(orientation:landscape) and (max-height:500px){
+  .flick #play{flex-direction:row;align-items:start;gap:12px;padding:0 max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left))}
+  .flick .controls{width:49%;max-width:390px}
+  .flick .dashboard{height:var(--panel);width:auto;flex:1;min-width:0}
+  .flick #land{height:100%}
+  .flick #track{display:none}
+  .flick #word{font-size:min(42cqh,var(--cap))}
+  #reading:empty::before{content:"フリック入力"}
+}
+@media(max-width:359px){
+  #mode svg{display:none}
+  .flick #skip{font-size:12px;padding:0 7px}
+  #reading{font-size:19px;letter-spacing:0}
+  #reading:empty::before{font-size:12px}
+}

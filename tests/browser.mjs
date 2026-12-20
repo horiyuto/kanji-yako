@@ -55,7 +55,7 @@ export async function launch(){
     socket.send(JSON.stringify({id, method, params, sessionId}));
   });
 
-  async function newPage(fileUrl, {mobile = false} = {}){
+  async function newPage(fileUrl, {mobile = false, userAgent} = {}){
     const {targetId} = await send("Target.createTarget", {url:"about:blank"});
     const {sessionId} = await send("Target.attachToTarget", {targetId, flatten:true});
     const call = (method, params) => send(method, params, sessionId);
@@ -66,6 +66,7 @@ export async function launch(){
       window.__blurs = 0;
       document.addEventListener("focusout", e => { if(e.target.id === "answer") window.__blurs++ }, true);
     `});
+    if(userAgent)await call("Emulation.setUserAgentOverride", {userAgent});
     if(mobile){
       await call("Emulation.setDeviceMetricsOverride", {width:390, height:844, deviceScaleFactor:2, mobile:true});
       await call("Emulation.setTouchEmulationEnabled", {enabled:true, maxTouchPoints:5});

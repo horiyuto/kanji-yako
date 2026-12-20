@@ -148,6 +148,7 @@ dialog .plain{margin:6px auto 0}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
+<link rel="stylesheet" href="flick.css?v=kana1">
 </head>
 <body>
 <svg style="position:absolute;width:0;height:0" aria-hidden="true">
@@ -156,6 +157,7 @@ dialog .plain{margin:6px auto 0}
  <symbol id="mute" viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3zM17 10l5 5m0-5-5 5"/></symbol>
  <symbol id="ask" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.5 2.6q-1.5.9-1.5 2.2m0 3h.01"/></symbol>
  <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7" stroke-width="2.4"/></symbol>
+ <symbol id="keys" viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="3"/><path d="M5 9h.5m4 0h.5m4 0h.5m4 0h.5M5 12h.5m4 0h.5m4 0h.5m4 0h.5M8 15h8"/></symbol>
  <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></symbol>
  <symbol id="cup" viewBox="0 0 24 24"><path d="M6 3h12q0 12-6 12T6 3zM6 5H2q0 7 6 7m10-7h4q0 7-6 7m-4 3v5m-5 1h10"/></symbol>
  <symbol id="pass" viewBox="0 0 24 24"><path d="M4 5h16a1 1 0 0 1 1 1v3a3 3 0 0 0 0 6v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3a3 3 0 0 0 0-6V6a1 1 0 0 1 1-1zM15 6v2m0 3v2m0 3v2"/></symbol>
@@ -165,6 +167,7 @@ dialog .plain{margin:6px auto 0}
  <header>
   <div class="brand"><svg><use href="#rail"/></svg>星渡鉄道</div>
   <div class="actions">
+   <button class="tool" id="mode" hidden><svg><use href="#keys"/></svg><span id="modeLabel"></span></button>
    <button class="tool icon" id="audio" aria-label="音声" aria-pressed="true"><svg><use id="speaker" href="#loud"/></svg></button>
    <button class="tool" id="help"><svg><use href="#ask"/></svg>遊び方</button>
    <button class="tool" id="pause" hidden>Ⅱ　休憩</button>
@@ -201,7 +204,29 @@ dialog .plain{margin:6px auto 0}
     <textarea id="answer" rows="1" wrap="off" maxlength="44" placeholder="読みを入力" aria-label="漢字の読み" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="enter"></textarea>
     <button type="submit" class="primary">決定<svg><use href="#arrow"/></svg></button>
    </form>
-   <div class="row"><span id="hint">かな・カタカナ・ローマ字 OK</span><button class="plain" id="skip"></button></div>
+   <div class="row">
+    <span id="hint">かな・カタカナ・ローマ字 OK</span>
+    <output id="reading" aria-label="入力した読み" hidden></output>
+    <button class="plain" id="skip"></button>
+   </div>
+   <div id="keypad" role="group" aria-label="かなフリックキー" hidden>
+    <button class="letter" data-kana="あいうえお">あ</button>
+    <button class="letter" data-kana="かきくけこ">か</button>
+    <button class="letter" data-kana="さしすせそ">さ</button>
+    <button class="aux" id="erase" aria-label="一文字削除"><svg viewBox="0 0 28 24"><path d="M10 4H26V20H10L2 12ZM14 9L20 15M20 9L14 15"/></svg></button>
+    <button class="letter" data-kana="たちつてと">た</button>
+    <button class="letter" data-kana="なにぬねの">な</button>
+    <button class="letter" data-kana="はひふへほ">は</button>
+    <button class="aux" data-kana="ー" aria-label="長音">ー</button>
+    <button class="letter" data-kana="まみむめも">ま</button>
+    <button class="letter" data-kana="や ゆ よ">や</button>
+    <button class="letter" data-kana="らりるれろ">ら</button>
+    <button class="aux" id="modify" aria-label="小文字・濁点・半濁点">小゛゜</button>
+    <button class="letter" data-kana="わをんー">わ</button>
+    <button class="letter" data-kana="ん">ん</button>
+    <button class="primary" id="decide">決定<svg><use href="#arrow"/></svg></button>
+    <div id="choices" aria-hidden="true" hidden><span></span><span></span><span></span><span></span><span></span></div>
+   </div>
   </div>
  </section>
 </main>
@@ -209,6 +234,7 @@ dialog .plain{margin:6px auto 0}
  <h2>遊び方</h2>
  <p>夜汽車で全5駅をめぐります。各駅3問、後ろの駅ほど難しくなります。</p>
  <p><strong>漢字の読みを入力して「決定」または改行（Enter）。</strong><br>例：夜空 → よぞら・ヨゾラ・yozora<br>送り仮名も含めて入力してください。</p>
+ <p id="keyHelp" hidden>かなキーはタップか上下左右にフリック。「つ」のあとに「小゛゜」で「っ」、「は」のあとに2回で「ぱ」。上の「端末キー」でローマ字入力にも切り替えられます。</p>
  <p>1問<strong>25秒</strong>。間違えると3秒減りますが、時間内なら何度でも挑戦できます。時間切れかパスで♥を1つ消費。3つなくなると運行終了です。</p>
  <p>速さと連続正解で得点アップ。<strong>練習モード</strong>は時間もライフも無制限で、最高記録には含まれません。</p>
  <p>通常モードでは、駅ごとに<strong>3問すべて一発正解</strong>すると駅印がもらえます。全5駅の印を集めよう！</p>
@@ -232,9 +258,10 @@ dialog .plain{margin:6px auto 0}
  <button class="plain" id="retry">間違えた問題を練習</button>
  <button class="plain" id="back">タイトルに戻る</button>
 </dialog>
-<script src="landscape.js"></script>
+<script src="landscape.js?v=kana1"></script>
 <script src="questions.js"></script>
 <script src="audio.js?v=starlight"></script>
-<script src="game.js?v=continuous"></script>
+<script src="flick.js?v=kana1"></script>
+<script src="game.js?v=kana1"></script>
 </body>
 </html>
