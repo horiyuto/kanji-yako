@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#070f26">
-<meta name="description" content="星空を走る夜汽車で漢字の読みを答えよう。全5駅・15問のタイムアタックと時間無制限の練習モード。">
+<meta name="description" content="星空を走る夜汽車で漢字の読みを答えよう。身近な言葉の「かんたん」と難読漢字の「通常」。全5駅・15問、時間無制限の練習もできます。">
 <title>漢字夜行 ｜ 漢字読みクイズ</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='13' fill='%23b3322c'/%3E%3Ctext x='7' y='50' font-size='50' fill='white' font-family='serif'%3E夜%3C/text%3E%3C/svg%3E">
 <style>
@@ -18,7 +18,7 @@ button:active{transform:translateY(2px)}
 button:hover{filter:brightness(1.16)}
 svg{width:1.25em;height:1.25em;vertical-align:middle;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8}
 [hidden]{display:none!important}
-#app{position:relative;isolation:isolate;container-type:size;width:100%;height:var(--height);min-height:320px;overflow:hidden;background:#0b1a3a}
+#app{position:relative;isolation:isolate;container:game / size;width:100%;height:var(--height);min-height:320px;overflow:hidden;background:#0b1a3a}
 #land{position:absolute;inset:0;z-index:-2;width:100%;height:100%}
 header,.row,.tool,.brand,.actions,.primary,.plain,.ticket,.route,.points{display:flex;align-items:center}
 header{position:absolute;top:0;width:100%;justify-content:space-between;padding:max(18px,env(safe-area-inset-top)) 3.3vw 0;z-index:2}
@@ -36,11 +36,21 @@ header{position:absolute;top:0;width:100%;justify-content:space-between;padding:
 h1{display:inline-block;font:900 min(16.6vw,16.7vh,178px)/1.22 var(--serif);margin:.09em 0 .08em;letter-spacing:.065em;position:relative;color:#fff1cf;text-shadow:0 .024em #c58a45,0 .046em #522f31,0 .08em .09em #02102c,0 0 .3em #02132e;transform:skew(-5deg);-webkit-text-stroke:.012em}
 .seal{position:absolute;left:100%;bottom:10%;writing-mode:vertical-rl;letter-spacing:.07em;padding:.22em .08em .15em;background:#bd3628;color:#fff3da;font:bold .192em/1.2 var(--serif);transform:skew(5deg) rotate(9deg);border:2px solid #c63624;outline:1px solid #ffe7b6;outline-offset:-4px;text-shadow:none;border-radius:4px;-webkit-text-stroke:0;box-shadow:0 3px 10px #1e091c66}
 .tagline{font:700 clamp(16px,2.55vh,27px) var(--serif);letter-spacing:.15em;margin:.3em 0 0;text-shadow:0 1px 3px #03122f,0 1px 10px #03122f}
-.depart{position:absolute;inset:66% 0 0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:clamp(8px,1.9vh,24px);padding-bottom:env(safe-area-inset-bottom)}
-.record{display:flex;gap:10px;align-items:center;font-size:14px;font-weight:bold;color:var(--gold);letter-spacing:.1em;text-shadow:0 2px 4px #000}
-.record b{font:700 23px Georgia,serif;letter-spacing:.04em;color:var(--ivory)}
+.depart{position:absolute;inset:min(64%,calc(100% - 152px - env(safe-area-inset-bottom))) 0 max(6px,env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:center;flex-direction:column;gap:clamp(6px,1.6cqh,16px);container:departure / size}
+.courses{display:grid;grid-template-columns:1fr 1fr;gap:9px;width:min(88vw,380px)}
+.courses label{display:grid;gap:3px;padding:7px 2px;border:1px solid #baaa87;border-radius:9px;background:#0c1c3bf2;cursor:pointer;touch-action:manipulation;line-height:1.25}
+.courses label:has(:checked){background:linear-gradient(155deg,#fffae7,#ffde99);border-color:#ffdc90;box-shadow:inset 0 0 0 3px #fff2d4,inset 0 0 0 4px #bb883b;color:var(--ink)}
+.courses label:has(:focus-visible){outline:3px solid #9eeafa;outline-offset:3px}
+.courses strong,.record{display:flex;align-items:center;justify-content:center;gap:6px}
+.courses strong{font-size:18px}
+.courses input{appearance:none;margin:0;width:15px;height:15px;border:2px solid #c7b697;border-radius:50%;cursor:pointer}
+.courses input:checked{border-color:#a72d1c;background:radial-gradient(#a72d1c 50%,transparent 55%)}
+.courses small{font-size:13px}
+.record{font-size:12px;gap:4px;color:var(--gold)}
+.courses label:has(:checked) .record{color:#84351b}
+.record b{font:700 15px Georgia,serif}
 .ticket,.primary{justify-content:center;background:linear-gradient(172deg,#ec5a36,#ca3221 70%);color:#fff7de;box-shadow:0 4px #791c19,0 9px 30px #05050b80,inset 0 1px #ffb078;border-radius:9px;font-weight:800;position:relative}
-.ticket{width:min(82vw,380px);height:clamp(62px,9.2vh,88px);font:900 clamp(24px,3.5vh,34px) var(--serif);letter-spacing:.17em;border:1px solid #f5ac62;text-shadow:0 2px #74231f}
+.ticket{width:min(88vw,380px);height:clamp(54px,27cqh,88px);font:900 clamp(24px,3.5vh,34px) var(--serif);letter-spacing:.17em;border:1px solid #f5ac62;text-shadow:0 2px #74231f}
 .ticket:before{content:"";position:absolute;inset:5px;border:1px solid #ffcd82b5;border-radius:5px}
 .ticket svg:first-child{position:absolute;left:9%;width:1.06em}
 .ticket svg:last-child{position:absolute;right:9%;width:.86em}
@@ -89,6 +99,7 @@ dialog strong{color:var(--gold)}
 dialog .primary{height:54px;width:100%;font-size:19px;margin:20px auto 6px}
 dialog .plain{margin:6px auto 0}
 #results{text-align:center}
+#resultCourse{font-weight:bold;font-size:14px;margin-bottom:4px}
 #tally{font-size:15px}
 #tally b{font:700 38px Georgia;color:var(--gold)}
 #stamps{margin-top:12px}
@@ -128,12 +139,12 @@ dialog .plain{margin:6px auto 0}
  #play{inset:52px 0 0}.dashboard{gap:5px;min-height:0;height:calc(var(--height)*.49 - 52px)}
  .board{padding:7px 14px}#status{font-size:14px;min-height:26px}#status span{padding:3px 10px}
  .controls{top:calc(var(--height)*.6)}.controls .row{margin-top:8px}
- .depart{gap:6px}.ticket{height:56px}.record b{font-size:19px}
+ .depart{gap:6px}
 }
-@container(max-height:549px){
+@container game (max-height:549px){
  .brand{font-size:14px}.brand svg{width:26px;height:26px}
- .hero{top:28%}h1{font-size:14vh;margin:0}.tagline{font-size:13px}
- .kicker{font-size:12px}.depart{inset:67% 0 0;gap:1px}.record{display:none}.ticket{height:46px;width:255px;font-size:20px}
+ .hero{top:28%}h1{font-size:min(16.6vw,14cqh);margin:0}.tagline{font-size:13px}
+ .kicker{font-size:12px}.ticket{font-size:20px}
  .plain{min-height:34px;font-size:14px}
  #play{inset:48px 0 0}.dashboard{height:calc(54cqh - 48px);gap:4px}
  .board{padding:5px 10px}.board .row,.route,.points{font-size:12px}#score,#life{font-size:16px}
@@ -145,6 +156,21 @@ dialog .plain{margin:6px auto 0}
 @container(max-height:390px){
  .hero{top:32%}.kicker{display:none}.tagline{font-size:12px}
  .dashboard{height:calc(57cqh - 48px)}#word{font-size:min(10cqh,var(--cap))}
+}
+@container departure (max-height:202px){
+ .courses label{padding:5px 2px;gap:1px}
+ .courses strong{font-size:16px}.courses small{font-size:12px}
+ .ticket{height:50px}#practice{min-height:36px;font-size:14px}
+}
+@container departure (max-height:170px){
+ .courses label{padding:4px 2px;gap:0}
+ .record b{font-size:13px}.ticket{height:44px;font-size:20px}#practice{min-height:32px}
+}
+@container game (max-height:440px){
+ .depart{inset:auto 0 max(6px,env(safe-area-inset-bottom));height:116px;display:grid;grid-template-columns:min(50vw,220px) min(38vw,151px);align-content:center}
+ .courses{grid-column:1/-1;width:100%}.ticket{width:100%;font-size:17px;letter-spacing:.05em}
+ .ticket svg:first-child{display:none}.ticket svg:last-child{right:7%}
+ #practice{padding:0;gap:3px;font-size:13px;letter-spacing:0;min-height:44px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -180,7 +206,18 @@ dialog .plain{margin:6px auto 0}
    <p class="tagline">全五駅、十五問。夜明けの終点へ。</p>
   </div>
   <div class="depart">
-   <div class="record"><svg><use href="#cup"/></svg>最高記録 <b id="best">0</b>点</div>
+   <div class="courses" role="radiogroup" aria-label="難易度">
+    <label>
+     <strong><input type="radio" name="difficulty" id="easy">かんたん</strong>
+     <small>45秒・ヒントあり</small>
+     <span class="record"><svg><use href="#cup"/></svg>最高 <b id="easyBest">0</b>点</span>
+    </label>
+    <label>
+     <strong><input type="radio" name="difficulty" id="normal" checked>通常</strong>
+     <small>25秒・難読漢字</small>
+     <span class="record"><svg><use href="#cup"/></svg>最高 <b id="best">0</b>点</span>
+    </label>
+   </div>
    <button class="ticket" id="start"><svg><use href="#pass"/></svg>出発する<svg><use href="#arrow"/></svg></button>
    <button class="plain" id="practice"><svg><use href="#book"/></svg>練習モード</button>
   </div>
@@ -235,9 +272,11 @@ dialog .plain{margin:6px auto 0}
  <p>夜汽車で全5駅をめぐります。各駅3問、後ろの駅ほど難しくなります。</p>
  <p><strong>漢字の読みを入力して「決定」または改行（Enter）。</strong><br>例：夜空 → よぞら・ヨゾラ・yozora<br>送り仮名も含めて入力してください。</p>
  <p id="keyHelp" hidden>かなキーはタップか上下左右にフリック。「つ」のあとに「小゛゜」で「っ」、「は」のあとに2回で「ぱ」。上の「端末キー」でローマ字入力にも切り替えられます。</p>
- <p>1問<strong>25秒</strong>。間違えると3秒減りますが、時間内なら何度でも挑戦できます。時間切れかパスで♥を1つ消費。3つなくなると運行終了です。</p>
- <p>速さと連続正解で得点アップ。<strong>練習モード</strong>は時間もライフも無制限で、最高記録には含まれません。</p>
- <p>通常モードでは、駅ごとに<strong>3問すべて一発正解</strong>すると駅印がもらえます。全5駅の印を集めよう！</p>
+ <p><strong>かんたん</strong>は身近な言葉を1問45秒で。間違えると、最初のかなと文字数がヒントに出ます。時間のペナルティはありません。</p>
+ <p><strong>通常</strong>はこれまでと同じ難読漢字に1問25秒で挑戦。間違えると3秒減ります。</p>
+ <p>どちらも時間内なら何度でも答えられます。時間切れかパスで♥を1つ消費。3つなくなると運行終了です。</p>
+ <p>速さと連続正解で得点アップ。最高記録は難易度ごとに残ります。駅ごとに<strong>3問すべて一発正解</strong>すると駅印がもらえます。</p>
+ <p><strong>練習モード</strong>では選んだ難易度で、時間もライフも無制限。最高記録や駅印はつきません。</p>
  <p>残り時間が少なくなると車輪の音が速くなります。右上の音声ボタンでBGMと効果音をまとめて切り替えられます。</p>
  <button class="primary" id="closeGuide">わかった</button>
 </dialog>
@@ -247,6 +286,7 @@ dialog .plain{margin:6px auto 0}
  <button class="plain" id="quit">今回の挑戦をやめる</button>
 </dialog>
 <dialog id="results">
+ <div id="resultCourse"></div>
  <h2 id="resultTitle"></h2>
  <div id="tally"></div>
  <section id="stamps" aria-labelledby="stampTitle" hidden>
@@ -259,9 +299,9 @@ dialog .plain{margin:6px auto 0}
  <button class="plain" id="back">タイトルに戻る</button>
 </dialog>
 <script src="landscape.js?v=kana1"></script>
-<script src="questions.js"></script>
+<script src="questions.js?v=easy1"></script>
 <script src="audio.js?v=starlight"></script>
 <script src="flick.js?v=kana1"></script>
-<script src="game.js?v=kana1"></script>
+<script src="game.js?v=easy1"></script>
 </body>
 </html>

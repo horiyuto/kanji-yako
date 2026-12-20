@@ -8,9 +8,10 @@ let browser;
 before(async () => { browser = await launch() });
 after(async () => { await browser?.close() });
 
-async function start(button = "#start"){
+async function start(button = "#start", difficulty){
   const page = await browser.newPage(url, {mobile:true, userAgent});
   await page.evaluate(`window.focusCount=0; input.addEventListener("focus",()=>focusCount++)`);
+  if(difficulty)await page.tap(difficulty);
   await page.tap(button);
   await page.waitFor("phase==='asking' && !byId('keypad').hidden");
   return page;
@@ -71,7 +72,7 @@ test("iPhone: 出発からタップとフリックだけで正解を重ね、演
 
 test("iPhone: 全出題文字、連打・小文字・濁点・削除、端末キーとの切替", async () => {
   const page = await start("#practice");
-  const letters = await page.evaluate("[...new Set(questions.flatMap(pool=>pool.flatMap(q=>q.readings)).join(''))].join('')");
+  const letters = await page.evaluate("[...new Set([...questions,...easyQuestions].flatMap(pool=>pool.flatMap(q=>q.readings)).join(''))].join('')");
   for(let i=0;i<letters.length;i+=20){
     const chunk = letters.slice(i,i+20);
     await type(page,chunk);
@@ -116,4 +117,49 @@ test("iPhone: 時間切れ・パス後も続けて入力し、再挑戦では空
   await type(page,await reading(page));
   await page.tap("#decide");
   assert.deepEqual(await page.evaluate("[focusCount,historyLog[0].ok]"), [0,true]);
+});
+
+test("かんたん: ヒントのあとも時間を引かず、15問の記録・練習を通常と分ける", async () => {
+  const page = await start("#start", "#easy");
+  assert.equal(await page.evaluate("byId('time').textContent"), "45 秒");
+  assert.deepEqual(await page.evaluate("deck.map(q=>easyQuestions.findIndex(pool=>pool.includes(q)))"),
+    [0,0,0,1,1,1,2,2,2,3,3,3,4,4,4]);
+  assert.equal(await page.evaluate("new Set(deck.map(q=>q.word)).size"), 15);
+  const normalBest = await page.evaluate("localStorage.getItem('yako.best.v2')");
+  const first = await reading(page);
+  const before = await page.evaluate("deadline");
+  await type(page, "ああっ");
+  await page.tap("#decide");
+  assert.equal(await page.evaluate("deadline"), before);
+  const hint = await page.evaluate("byId('status').textContent");
+  assert.ok(hint.includes(first[0]) && hint.includes(`${first.length}文字`) && !hint.includes(first));
+  for(let i=0;i<15;i++){
+    const answer = await reading(page);
+    await type(page, i===1 ? answer.slice(1) : answer);
+    assert.equal(await displayed(page), answer);
+    await page.tap("#decide");
+    if(i===0)await type(page, (await reading(page,1))[0]);
+    await page.evaluate("deadline=performance.now()");
+    await page.waitFor(i===14 ? "phase==='result'" : `phase==='asking' && index===${i+1}`);
+  }
+  assert.deepEqual(await page.evaluate("[focusCount,historyLog.filter(a=>a.ok).length,[...stamps]]"), [0,15,[1,2,3,4]]);
+  const score = await page.evaluate("score");
+  assert.equal(await page.evaluate("localStorage.getItem('yako.best.easy.v1')"), String(score));
+  assert.equal(await page.evaluate("localStorage.getItem('yako.best.v2')"), normalBest);
+
+  await page.tap("#retry");
+  assert.deepEqual(await page.evaluate("[deck.length,current().readings[0],byId('time').textContent]"), [1,first,"∞"]);
+  await type(page, first);
+  await page.tap("#decide");
+  await page.waitFor("phase==='result'");
+  await page.tap("#back");
+  await page.tap("#practice");
+  assert.deepEqual(await page.evaluate("[easyQuestions[0].includes(current()),byId('time').textContent]"), [true,"∞"]);
+  await page.tap("#pause");
+  await page.tap("#quit");
+  await page.tap("#normal");
+  await page.tap("#start");
+  assert.equal(await page.evaluate("byId('time').textContent"), "25 秒");
+  assert.deepEqual(await page.evaluate("deck.map(q=>questions.findIndex(pool=>pool.includes(q)))"),
+    [0,0,0,1,1,1,2,2,2,3,3,3,4,4,5]);
 });
